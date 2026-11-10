@@ -36,6 +36,12 @@ function fakeBus(position: number | null) {
     write: vi.fn(async (to, addr, value) => {
       writes.push({ servoId: to.servoId, addr, value })
     }),
+    // A tick's positions go out as raw frames: 96 id addr 02 lo hi chk on
+    // CAN 2.0A/B, or id addr lo hi C0 on DroneCAN.
+    send: vi.fn(async ({ data: d }) => {
+      if (d[0] === 0x96) writes.push({ servoId: d[1]!, addr: d[2]!, value: d[4]! | (d[5]! << 8) })
+      else writes.push({ servoId: d[0]!, addr: d[1]!, value: d[2]! | (d[3]! << 8) })
+    }),
     tryRead: vi.fn(async () => position),
   }
   return { bus, writes }
@@ -57,6 +63,20 @@ describe('ServoOutput', () => {
     await settle()
     // 100 deg/s for 100 ms from 0 is 10 degrees, not the 60 the show asks for.
     expect(writes.at(-1)!.value).toBe(degreesToPosition(10))
+  })
+
+  it("sends a tick's positions back to back, without the bus's pause after each write", async () => {
+    const show = showWith([0, 20])
+    show.channels.push({ ...show.channels[0]!, id: 'b', servo: { ...show.channels[0]!.servo, servoId: 2, nodeId: 2 } })
+    show.channels.push({ ...show.channels[0]!, id: 'c', servo: { ...show.channels[0]!.servo, servoId: 3, nodeId: 3 } })
+    const { bus, writes } = fakeBus(degreesToPosition(20))
+    const out = new ServoOutput(bus, () => show, () => 0, undefined, () => 0)
+    await out.arm()
+    out.disarm()
+    out.tick()
+    await settle()
+    expect(bus.write).not.toHaveBeenCalled()
+    expect(writes.map((w) => w.servoId)).toEqual([show.channels[0]!.servo.servoId, 2, 3])
   })
 
   it('names the channels whose servo did not answer on arming', async () => {

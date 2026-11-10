@@ -19,6 +19,10 @@ function fakeBus(degrees: number | null) {
     write: vi.fn(async (to, _addr, value) => {
       writes.push({ servoId: to.servoId, degrees: positionDegrees(value) })
     }),
+    // Positions go out as raw CAN 2.0A frames: 96 id addr 02 lo hi chk.
+    send: vi.fn(async ({ data: d }) => {
+      writes.push({ servoId: d[1]!, degrees: positionDegrees(d[4]! | (d[5]! << 8)) })
+    }),
     tryRead: vi.fn(async () => (degrees == null ? null : degreesToPosition(degrees))),
   }
   return { bus, writes }
@@ -109,7 +113,7 @@ describe('Player', () => {
   it('fails when the bus does', async () => {
     const show = showWith([0, 0])
     const { bus } = fakeBus(0)
-    bus.write = vi.fn(async () => {
+    bus.send = vi.fn(async () => {
       throw new Error('adapter gone')
     })
     const player = new Player(bus, show)
