@@ -1,4 +1,4 @@
-import { CMD, REG, degreesToPosition, positionDegrees, type Address } from '@ht/protocol'
+import { CMD, REG, degreesToPosition, positionDegrees, writeFrame, type Address } from '@ht/protocol'
 import type { Bus, Target } from '@ht/services/bus'
 import { audibleChannels, effectiveProtocol, type Channel, type Show } from '../show/model'
 import { sampleChannel, servoDegrees, slew } from '../show/sample'
@@ -16,12 +16,17 @@ import { sampleChannel, servoDegrees, slew } from '../show/sample'
  * Nothing on the bus acknowledges a write, so an unchanged position is
  * still resent now and then, in case a frame was lost.
  *
+ * A tick's positions go out back to back, without the pause ht-servo's
+ * Bus.write leaves after each write. That pause is 10 ms, so three servos
+ * took longer than a 50 Hz tick, every other tick was dropped, and each
+ * servo moved in uneven steps. The scan sends frames back to back too.
+ *
  * A limp channel has its motor released so it can be moved by hand. It is
  * sent nothing; its position is read instead, a few times a second.
  */
 
 /** The part of ht-servo's Bus this needs, so tests can stand in for it. */
-export type OutputBus = Pick<Bus, 'run' | 'ensureSpeed' | 'write' | 'tryRead'>
+export type OutputBus = Pick<Bus, 'run' | 'ensureSpeed' | 'write' | 'send' | 'tryRead'>
 
 const RESEND_MS = 500
 const LIMP_READ_MS = 100
@@ -225,7 +230,7 @@ export class ServoOutput {
       .run(async () => {
         for (const w of due) {
           await this.bus.ensureSpeed(w.target.speedCode)
-          await this.bus.write(w.target as Address, REG.POS_NEW, w.counts)
+          await this.bus.send(writeFrame(w.target as Address, REG.POS_NEW, w.counts))
           this.lastSent.set(w.channelId, { counts: w.counts, at })
         }
         if (readLimp) await this.readLimp(show)
