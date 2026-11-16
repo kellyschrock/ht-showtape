@@ -98,6 +98,8 @@ function PoseEditor({ pose, uses }: { pose: Pose; uses: number }) {
 
   const known = new Set(channels.map(poseName))
   const strays = Object.entries(pose.values).filter(([name]) => !known.has(name))
+  // Poses find channels by name, so channels sharing one move together.
+  const shared = [...new Set(channels.map(poseName).filter((n, i, all) => n && all.indexOf(n) !== i))]
 
   function remove() {
     const ok = window.confirm(
@@ -154,6 +156,13 @@ function PoseEditor({ pose, uses }: { pose: Pose; uses: number }) {
               : 'The monitor holds this pose. Go live to move the servos with the sliders.'
             : 'The figure follows the timeline. Hold the pose to shape it on the figure, servo by servo.'}
       </p>
+
+      {shared.length ? (
+        <div className="ht-banner ht-banner--warn">
+          {shared.length === 1 ? 'Two or more channels are' : 'Some channels are'} named {shared.map((n) => `“${n}”`).join(', ')}.
+          Poses find servos by channel name, so these move together. Rename them in the Inspector to pose them apart.
+        </div>
+      ) : null}
 
       {channels.map((c) => (
         <Joint key={c.id} pose={pose} channel={c} />

@@ -158,6 +158,20 @@ export function newChannel(index: number, servo: Partial<Channel['servo']> = {})
 }
 
 /**
+ * A channel name no other channel has: the name itself if it is free,
+ * else the name with the next free number after it. Poses find channels
+ * by name, so two channels sharing one would move together in every pose.
+ */
+export function uniqueChannelName(channels: readonly Pick<Channel, 'name'>[], name: string): string {
+  const taken = new Set(channels.map((c) => c.name.trim()))
+  const base = name.trim()
+  if (!taken.has(base)) return base
+  let n = 2
+  while (taken.has(`${base} ${n}`)) n++
+  return `${base} ${n}`
+}
+
+/**
  * A copy of a channel, keys and limits included, to sit beside the original.
  *
  * Everything gets fresh ids. The copy moves to the next servo and node IDs
@@ -175,7 +189,7 @@ export function duplicateChannel(show: Show, id: string): Channel | null {
   return {
     ...source,
     id: newId('c'),
-    name: `${source.name} copy`,
+    name: uniqueChannelName(show.channels, `${source.name} copy`),
     color: CHANNEL_COLORS[show.channels.length % CHANNEL_COLORS.length]!,
     servo: {
       ...source.servo,
