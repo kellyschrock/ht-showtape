@@ -1,5 +1,5 @@
 import { useConnection } from '@ht/stores/connection'
-import { entryTitle, speedLabel, useServos, type ServoEntry } from '@ht/stores/servos'
+import { addressIssue, entryTitle, speedLabel, useServos, type ServoEntry } from '@ht/stores/servos'
 import { useSelectedChannel, useShow } from '../stores/show'
 import { Section } from './fields'
 
@@ -132,6 +132,7 @@ function ScanSection() {
       <ul className="st-servolist">
         {entries.map((e) => {
           const owner = used(e)
+          const issue = addressIssue(e, entries)
           return (
             <li key={e.key} className="st-servolist__item">
               <div>
@@ -141,6 +142,11 @@ function ScanSection() {
                   {e.firmware ? ` · firmware ${e.firmware}` : ''}
                   {owner ? ` · on ${owner}` : ''}
                 </div>
+                {issue ? (
+                  <div className="ht-hint ht-hint--error" title="Give this servo its own ID in the Hitec config tool">
+                    {issue}
+                  </div>
+                ) : null}
               </div>
               <div className="ht-row">
                 <button
