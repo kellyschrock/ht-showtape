@@ -15,7 +15,7 @@ import {
   type Keyframe,
   type Show,
 } from '../show/model'
-import { resolveShow, syncPoses } from '../show/poses'
+import { poseName, resolveShow, syncPoses } from '../show/poses'
 import { clamp, roundDegrees, sampleChannel } from '../show/sample'
 import { usePoses } from './poses'
 
@@ -61,6 +61,11 @@ interface ShowState {
   duplicateChannel(id: string): void
   removeChannel(id: string): void
   updateChannel(id: string, patch: Partial<Channel>, coalesce?: string): void
+  /**
+   * Renames a channel and carries its pose values to the new name, in
+   * every pose in the library. Returns why it could not, or null.
+   */
+  renameChannel(id: string, name: string): string | null
   addKey(channelId: string, t: number, v?: number): void
   updateKeys(channelId: string, ids: readonly string[], patch: Partial<Pick<Keyframe, 'v' | 't' | 'ease'>>): void
   deleteSelectedKeys(): void
@@ -243,6 +248,22 @@ export const useShow = create<ShowState>((set, get) => {
           }),
         coalesce ? `${id}:${coalesce}` : undefined
       )
+    },
+
+    renameChannel(id, name) {
+      const channels = get().show.channels
+      const channel = channels.find((c) => c.id === id)
+      const to = name.trim()
+      if (!channel) return null
+      if (!to) return 'A channel needs a name.'
+      const from = poseName(channel)
+      if (to === from) return null
+      if (channels.some((c) => c.id !== id && poseName(c) === to)) {
+        return `Another channel is already called “${to}”.`
+      }
+      get().updateChannel(id, { name: to })
+      usePoses.getState().renameJoint(from, to)
+      return null
     },
 
     addKey(channelId, t, v) {

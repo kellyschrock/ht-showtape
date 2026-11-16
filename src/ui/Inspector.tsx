@@ -6,6 +6,7 @@ import { EASES, useSelectedChannel, useShow } from '../stores/show'
 import { usePoses } from '../stores/poses'
 import { useTransport } from '../stores/transport'
 import { Field, NumberField, Section } from './fields'
+import { ChannelName } from './ChannelName'
 import { MonitorPanel } from './MonitorPanel'
 import { PosesPanel } from './PosesPanel'
 import { ServosPanel } from './ServosPanel'
@@ -280,8 +281,8 @@ function ChannelSection({ channel }: { channel: Channel }) {
   return (
     <>
       <Section title="Channel">
-        <Field label="Name" hint="Poses find this servo by name, so keep a joint's name the same in every show">
-          <input className="ht-input st-wide" value={channel.name} onChange={(e) => set({ name: e.target.value }, 'name')} />
+        <Field label="Name" hint="Poses find this servo by name, so keep a joint's name the same in every show. Renaming it here carries its positions in every pose to the new name.">
+          <ChannelName channel={channel} className="ht-input st-wide" />
         </Field>
         <Field label="Colour" hint="The colour of this channel's lane and curve">
           <input type="color" className="st-color" value={channel.color} onChange={(e) => set({ color: e.target.value }, 'color')} />

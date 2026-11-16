@@ -5,6 +5,7 @@ import { roundDegrees, sampleChannel } from '../show/sample'
 import { usePoses } from '../stores/poses'
 import { useShow } from '../stores/show'
 import { useTransport } from '../stores/transport'
+import { ChannelName } from './ChannelName'
 import { Field, NumberField, Section } from './fields'
 
 /**
@@ -218,16 +219,18 @@ function Joint({ pose, channel }: { pose: Pose; channel: Channel }) {
 
   return (
     <div className={`st-joint${included ? '' : ' st-joint--out'}`}>
-      <label className="st-joint__name" title={included ? 'This pose moves this servo' : 'This pose leaves this servo alone'}>
+      <div className="st-joint__name">
         <input
           type="checkbox"
           checked={included}
           disabled={!name}
+          aria-label={`${name || 'Unnamed channel'} in this pose`}
+          title={included ? 'This pose moves this servo' : 'This pose leaves this servo alone'}
           onChange={(e) => usePoses.getState().setValue(pose.id, name, e.target.checked ? (valuesAtPlayhead([channel])[name] ?? channel.rest) : null)}
         />
         <span className="st-joint__swatch" style={{ background: channel.color }} />
-        {name || 'Unnamed channel'}
-      </label>
+        <ChannelName channel={channel} className="st-joint__rename" />
+      </div>
       {included ? (
         <div className="st-joint__controls">
           <input

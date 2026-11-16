@@ -28,6 +28,22 @@ export function poseName(channel: Channel): string {
   return channel.name.trim()
 }
 
+/**
+ * The poses with a joint renamed: each value kept under `from` moves to
+ * `to`. A pose that already has a value under `to` keeps it, and the old
+ * one stays where it was, so nothing is overwritten. Poses with nothing
+ * to move are returned as they were.
+ */
+export function renamePoseJoint(poses: readonly Pose[], from: string, to: string): Pose[] {
+  return poses.map((p) => {
+    const v = p.values[from]
+    if (v == null || from === to || p.values[to] != null) return p
+    const values = { ...p.values, [to]: v }
+    delete values[from]
+    return { ...p, values }
+  })
+}
+
 export function poseValue(pose: Pose, channel: Channel): number | undefined {
   return pose.values[poseName(channel)]
 }

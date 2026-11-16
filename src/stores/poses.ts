@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { newId, parsePoses, type Pose } from '../show/model'
-import { samePose } from '../show/poses'
+import { renamePoseJoint, samePose } from '../show/poses'
 
 /**
  * The pose library: every pose made, kept outside any show so all shows
@@ -34,6 +34,8 @@ interface PosesState {
   /** Sets a channel's value in a pose, or leaves the channel out with null. */
   setValue(id: string, channelName: string, v: number | null): void
   setValues(id: string, values: Record<string, number>): void
+  /** Moves a joint's values to a new name in every pose that has them. */
+  renameJoint(from: string, to: string): void
   duplicate(id: string): Pose | null
   remove(id: string): void
   edit(id: string | null): void
@@ -141,6 +143,12 @@ export const usePoses = create<PosesState>((set, get) => {
         const next = { ...p, values: { ...p.values, ...values } }
         return samePose(next, p) ? p : next
       })
+    },
+
+    renameJoint(from, to) {
+      const poses = get().poses
+      const next = renamePoseJoint(poses, from, to)
+      if (next.some((p, i) => p !== poses[i])) change(next)
     },
 
     duplicate(id) {

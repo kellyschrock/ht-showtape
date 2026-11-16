@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newChannel, newShow, parseShow, serializeShow, type Pose, type Show } from './model'
-import { cueOfKey, holdPose, resolveShow, syncPoses } from './poses'
+import { cueOfKey, holdPose, renamePoseJoint, resolveShow, syncPoses } from './poses'
 import { sampleChannel } from './sample'
 
 function figure(): Show {
@@ -107,5 +107,21 @@ describe('cues in a show file', () => {
     delete raw.cues
     delete raw.poses
     expect(parseShow(raw)).toMatchObject({ cues: [], poses: [] })
+  })
+})
+
+describe('renamePoseJoint', () => {
+  const a: Pose = { id: 'a', name: 'A', values: { 'MD250 2': -60, MD70: 4 } }
+  const b: Pose = { id: 'b', name: 'B', values: { MD70: 10 } }
+  const c: Pose = { id: 'c', name: 'C', values: { 'MD250 2': 5, Base: 30 } }
+
+  it('moves the value to the new name, and leaves other poses as they were', () => {
+    const [na, nb] = renamePoseJoint([a, b], 'MD250 2', 'Base')
+    expect(na!.values).toEqual({ Base: -60, MD70: 4 })
+    expect(nb).toBe(b)
+  })
+
+  it('never overwrites a value already under the new name', () => {
+    expect(renamePoseJoint([c], 'MD250 2', 'Base')[0]).toBe(c)
   })
 })

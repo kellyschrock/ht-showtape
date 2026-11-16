@@ -860,3 +860,34 @@
 .st-joint--out .st-joint__name {
   color: var(--ht-ink-3);
 }
+/* A channel name being edited, with room for why a name was refused. */
+.st-channel-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* In the pose editor the name reads as a label until pointed at or edited. */
+.st-joint__rename {
+  min-width: 0;
+  width: 100%;
+  padding: 1px var(--ht-space-1);
+  margin-left: calc(-1 * var(--ht-space-1));
+  border: 1px solid transparent;
+  border-radius: var(--ht-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.st-joint__rename:hover {
+  border-color: var(--ht-line);
+}
+.st-joint__rename:focus {
+  border-color: var(--ht-line-strong);
+  background: var(--ht-surface);
+  color: var(--ht-ink);
+  outline: none;
+}
+.st-channel-name [aria-invalid='true'] {
+  border-color: var(--ht-red);
+}
