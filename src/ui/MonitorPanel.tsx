@@ -55,10 +55,10 @@ export function MonitorPanel() {
       <div className="st-monitor-away">
         <p className="ht-hint">The monitor is open in its own window.</p>
         <div className="ht-row">
-          <button type="button" className="ht-btn ht-btn--sm ht-btn--secondary" onClick={() => popup.focus()}>
+          <button type="button" className="ht-btn ht-btn--sm ht-btn--secondary" title="Bring the monitor's window to the front" onClick={() => popup.focus()}>
             Show window
           </button>
-          <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" onClick={() => useMonitor.getState().dock()}>
+          <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" title="Close the window and show the monitor here" onClick={() => useMonitor.getState().dock()}>
             Bring back
           </button>
         </div>

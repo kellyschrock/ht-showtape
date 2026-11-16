@@ -12,12 +12,12 @@ import { ServosPanel } from './ServosPanel'
 
 export type InspectorTab = 'selection' | 'poses' | 'show' | 'servos' | 'monitor'
 
-const TABS: ReadonlyArray<{ id: InspectorTab; label: string }> = [
-  { id: 'selection', label: 'Channel' },
-  { id: 'poses', label: 'Poses' },
-  { id: 'show', label: 'Show' },
-  { id: 'servos', label: 'Servos' },
-  { id: 'monitor', label: 'Monitor' },
+const TABS: ReadonlyArray<{ id: InspectorTab; label: string; hint: string }> = [
+  { id: 'selection', label: 'Channel', hint: 'The selected channel, key or cue' },
+  { id: 'poses', label: 'Poses', hint: 'Named positions for the figure, to place on the timeline' },
+  { id: 'show', label: 'Show', hint: 'Length, frame rate, tempo, and the bus settings for the whole show' },
+  { id: 'servos', label: 'Servos', hint: 'Connect the adapter and find servos' },
+  { id: 'monitor', label: 'Monitor', hint: 'A simulated servo per channel, to watch without hardware' },
 ]
 
 export function Inspector({ tab, onTab }: { tab: InspectorTab; onTab(tab: InspectorTab): void }) {
@@ -33,6 +33,7 @@ export function Inspector({ tab, onTab }: { tab: InspectorTab; onTab(tab: Inspec
             role="tab"
             aria-selected={tab === t.id}
             className={`st-tab${tab === t.id ? ' st-tab--on' : ''}`}
+            title={t.hint}
             onClick={() => onTab(t.id)}
           >
             {t.id === 'selection' && cueSelected ? 'Cue' : t.label}
@@ -95,7 +96,7 @@ function KeysSection({ channel }: { channel: Channel }) {
         <button
           type="button"
           className="ht-btn ht-btn--sm ht-btn--ghost"
-          title="K"
+          title="Add a key at the playhead (K)"
           onClick={() => useShow.getState().addKey(channel.id, useTransport.getState().positionMs)}
         >
           Add at playhead
@@ -110,10 +111,10 @@ function KeysSection({ channel }: { channel: Channel }) {
         <>
           {one ? (
             <>
-              <Field label="Time">
+              <Field label="Time" hint="When this key happens, from the start of the show">
                 <TimeInput ms={one.t} onChange={(t) => updateKeys(channel.id, [one.id], { t })} />
               </Field>
-              <Field label="Position">
+              <Field label="Position" hint="Where the servo is at this key, within the channel's minimum and maximum">
                 <NumberField
                   value={one.v}
                   min={channel.min}
@@ -141,7 +142,12 @@ function KeysSection({ channel }: { channel: Channel }) {
             </select>
           </Field>
           <div className="ht-row">
-            <button type="button" className="ht-btn ht-btn--sm ht-btn--danger" onClick={() => useShow.getState().deleteSelectedKeys()}>
+            <button
+              type="button"
+              className="ht-btn ht-btn--sm ht-btn--danger"
+              title="Delete"
+              onClick={() => useShow.getState().deleteSelectedKeys()}
+            >
               Delete {keys.length > 1 ? `${keys.length} keys` : 'key'}
             </button>
           </div>
@@ -167,7 +173,7 @@ function CueSection({ cueId, onTab }: { cueId: string; onTab(tab: InspectorTab):
 
   return (
     <Section title="Cue">
-      <Field label="Pose">
+      <Field label="Pose" hint="The pose this cue puts the figure in">
         <select className="ht-select" value={cue.poseId} onChange={(e) => update(cue.id, { poseId: e.target.value })}>
           {known ? null : <option value={cue.poseId}>Missing pose</option>}
           {choices.map((p) => (
@@ -177,7 +183,7 @@ function CueSection({ cueId, onTab }: { cueId: string; onTab(tab: InspectorTab):
           ))}
         </select>
       </Field>
-      <Field label="Time">
+      <Field label="Time" hint="When the figure arrives in the pose">
         <TimeInput ms={cue.t} onChange={(t) => update(cue.id, { t })} />
       </Field>
       <Field label="Hold" hint="How long the figure stays in the pose before moving on toward the next key">
@@ -198,6 +204,7 @@ function CueSection({ cueId, onTab }: { cueId: string; onTab(tab: InspectorTab):
           type="button"
           className="ht-btn ht-btn--sm ht-btn--secondary"
           disabled={!library.some((p) => p.id === cue.poseId)}
+          title="Open this pose on the Poses tab. Changing it changes every cue that uses it."
           onClick={() => {
             usePoses.getState().edit(cue.poseId)
             onTab('poses')
@@ -206,7 +213,12 @@ function CueSection({ cueId, onTab }: { cueId: string; onTab(tab: InspectorTab):
           Edit pose
         </button>
         <span className="ht-spacer" />
-        <button type="button" className="ht-btn ht-btn--sm ht-btn--danger" onClick={() => useShow.getState().removeCues([cue.id])}>
+        <button
+          type="button"
+          className="ht-btn ht-btn--sm ht-btn--danger"
+          title="Delete. The pose stays in the library."
+          onClick={() => useShow.getState().removeCues([cue.id])}
+        >
           Delete cue
         </button>
       </div>
@@ -268,10 +280,10 @@ function ChannelSection({ channel }: { channel: Channel }) {
   return (
     <>
       <Section title="Channel">
-        <Field label="Name">
+        <Field label="Name" hint="Poses find this servo by name, so keep a joint's name the same in every show">
           <input className="ht-input st-wide" value={channel.name} onChange={(e) => set({ name: e.target.value }, 'name')} />
         </Field>
-        <Field label="Colour">
+        <Field label="Colour" hint="The colour of this channel's lane and curve">
           <input type="color" className="st-color" value={channel.color} onChange={(e) => set({ color: e.target.value }, 'color')} />
         </Field>
       </Section>
@@ -291,7 +303,7 @@ function ChannelSection({ channel }: { channel: Channel }) {
             ))}
           </select>
         </Field>
-        <Field label="Servo ID">
+        <Field label="Servo ID" hint="The ID the servo answers to, as a scan shows it">
           <NumberField
             value={channel.servo.servoId}
             min={0}
@@ -311,10 +323,10 @@ function ChannelSection({ channel }: { channel: Channel }) {
       </Section>
 
       <Section title="Limits">
-        <Field label="Minimum">
+        <Field label="Minimum" hint="The output never goes below this, whatever the keys say">
           <NumberField value={channel.min} min={-180} max={180} suffix="°" onChange={(v) => set({ min: v }, 'min')} />
         </Field>
-        <Field label="Maximum">
+        <Field label="Maximum" hint="The output never goes above this, whatever the keys say">
           <NumberField value={channel.max} min={-180} max={180} suffix="°" onChange={(v) => set({ max: v }, 'max')} />
         </Field>
         <Field label="Rest" hint="Where the servo sits when the channel has no keys">
@@ -327,7 +339,7 @@ function ChannelSection({ channel }: { channel: Channel }) {
         <Field label="Trim" hint="Added at the servo, after the limits, to centre a mechanism without moving every key">
           <NumberField value={channel.trim} min={-90} max={90} step={0.5} suffix="°" onChange={(v) => set({ trim: v }, 'trim')} />
         </Field>
-        <Field label="Invert">
+        <Field label="Invert" hint="Reverse the direction, for a servo mounted the other way round">
           <input type="checkbox" checked={channel.invert} onChange={(e) => set({ invert: e.target.checked }, 'invert')} />
         </Field>
       </Section>
@@ -344,6 +356,7 @@ function ChannelSection({ channel }: { channel: Channel }) {
         <button
           type="button"
           className="ht-btn ht-btn--sm ht-btn--danger"
+          title="Delete this channel and its keys. Ctrl+Z undoes it."
           onClick={() => useShow.getState().removeChannel(channel.id)}
         >
           Delete channel
@@ -381,7 +394,7 @@ function ShowPanel() {
     <>
       <Section title="Source">
         <p className="ht-hint">{source.hint}</p>
-        <Field label="Length">
+        <Field label="Length" hint="How long the show runs">
           <TimeInput
             ms={show.source.durationMs}
             onChange={(t) => edit((s) => ({ ...s, source: { ...s.source, durationMs: Math.max(1000, t) } }))}

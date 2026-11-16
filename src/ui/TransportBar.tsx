@@ -8,7 +8,7 @@ function Clock() {
   const fps = useShow((s) => s.show.source.fps)
   const durationMs = useShow((s) => s.show.source.durationMs)
   return (
-    <div className="st-clock">
+    <div className="st-clock" title="The playhead, as hours:minutes:seconds:frames, then seconds against the show's length">
       <span className="st-clock__tc">{formatTimecode(t, fps)}</span>
       <span className="st-clock__sub">
         {formatSeconds(t)} / {formatSeconds(durationMs)}
@@ -52,7 +52,13 @@ function OutputControl() {
         type="button"
         className={`ht-btn ${armed ? 'ht-btn--primary st-live' : 'ht-btn--ghost'}`}
         disabled={!armed && (!ready || arming)}
-        title={ready ? 'Send the show to the servos while it plays or is scrubbed' : 'Connect an adapter first'}
+        title={
+          armed
+            ? 'The servos follow the show. Click to stop sending; they hold where they are.'
+            : ready
+              ? 'Send the show to the servos while it plays or is scrubbed'
+              : 'Connect an adapter first'
+        }
         onClick={() => (armed ? useTransport.getState().disarm() : void useTransport.getState().arm())}
       >
         <span className="st-live__dot" />
@@ -101,7 +107,7 @@ export function TransportBar() {
         <button
           type="button"
           className={`st-tbtn${loop ? ' st-tbtn--on' : ''}`}
-          title="Loop"
+          title="Loop: start again from the beginning at the end"
           aria-pressed={loop}
           onClick={() => t.setLoop(!loop)}
         >

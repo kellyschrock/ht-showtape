@@ -75,20 +75,20 @@ export function TopBar({ onOpenServos }: { onOpenServos(): void }) {
       </div>
 
       <div className="ht-appbar__band ht-appbar__band--right">
-        <button type="button" className="ht-btn ht-btn--ghost" title="Ctrl+N" onClick={() => void newFile()}>
+        <button type="button" className="ht-btn ht-btn--ghost" title="Start a new show (Ctrl+N)" onClick={() => void newFile()}>
           New
         </button>
-        <button type="button" className="ht-btn ht-btn--ghost" title="Ctrl+O" onClick={() => void openFile()}>
+        <button type="button" className="ht-btn ht-btn--ghost" title="Open a show file (Ctrl+O)" onClick={() => void openFile()}>
           Open
         </button>
-        <button type="button" className="ht-btn ht-btn--ghost" title="Ctrl+S, Ctrl+Shift+S to save as" onClick={() => void useShow.getState().save()}>
+        <button type="button" className="ht-btn ht-btn--ghost" title="Save the show (Ctrl+S). Ctrl+Shift+S saves it under a new name." onClick={() => void useShow.getState().save()}>
           Save
         </button>
         <button
           type="button"
           className={`ht-status st-linkstatus${tone ? ` ht-status--${tone}` : ''}`}
           onClick={onOpenServos}
-          title="Adapter and servos"
+          title="The adapter. Click to connect it and find servos on the Servos tab."
         >
           <span className="ht-status__dot" />
           <span className="ht-status__word">{word}</span>
