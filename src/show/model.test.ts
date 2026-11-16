@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { audibleChannels, duplicateChannel, newChannel, newShow, parseShow, serializeShow, ShowFormatError } from './model'
+import { audibleChannels, duplicateChannel, newChannel, newShow, parseShow, serializeShow, ShowFormatError, uniqueChannelName } from './model'
 
 describe('show files', () => {
   it('round-trips', () => {
@@ -62,5 +62,14 @@ describe('duplicateChannel', () => {
 
   it('returns null for a channel that is not there', () => {
     expect(duplicateChannel(newShow(), 'nope')).toBeNull()
+  })
+})
+
+describe('uniqueChannelName', () => {
+  it('keeps a free name and numbers a taken one', () => {
+    const chans = [{ name: 'HS-250' }, { name: 'HS-250 2' }, { name: 'D950' }]
+    expect(uniqueChannelName(chans, 'HS-70')).toBe('HS-70')
+    expect(uniqueChannelName(chans, 'D950')).toBe('D950 2')
+    expect(uniqueChannelName(chans, 'HS-250')).toBe('HS-250 3')
   })
 })

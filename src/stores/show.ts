@@ -8,6 +8,7 @@ import {
   serializeShow,
   sortCues,
   sortKeys,
+  uniqueChannelName,
   type Channel,
   type Cue,
   type Ease,
@@ -207,7 +208,9 @@ export const useShow = create<ShowState>((set, get) => {
 
     addChannel(servo, name) {
       const index = get().show.channels.length
-      const channel = { ...newChannel(index, servo), ...(name ? { name } : {}) }
+      const channels = get().show.channels
+      const base = newChannel(index, servo)
+      const channel = { ...base, name: uniqueChannelName(channels, name || base.name) }
       get().edit((s) => ({ ...s, channels: [...s.channels, channel] }))
       set({ selection: { channelId: channel.id, keyIds: [], cueId: null } })
     },

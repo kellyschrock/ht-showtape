@@ -66,7 +66,11 @@ export function PosesPanel() {
               const joints = Object.keys(p.values).length
               return (
                 <li key={p.id}>
-                  <button type="button" aria-pressed={p.id === editingId} onClick={() => usePoses.getState().edit(p.id === editingId ? null : p.id)}>
+                  <button
+                    type="button"
+                    aria-pressed={p.id === editingId}
+                    title={p.id === editingId ? 'Close this pose' : 'Open this pose to edit it'}
+                    onClick={() => usePoses.getState().edit(p.id === editingId ? null : p.id)}>
                     <span className="st-poselist__name">{p.name || 'Untitled pose'}</span>
                     <span className="st-poselist__meta">
                       {joints} servo{joints === 1 ? '' : 's'}
@@ -94,6 +98,8 @@ function PoseEditor({ pose, uses }: { pose: Pose; uses: number }) {
 
   const known = new Set(channels.map(poseName))
   const strays = Object.entries(pose.values).filter(([name]) => !known.has(name))
+  // Poses find channels by name, so channels sharing one move together.
+  const shared = [...new Set(channels.map(poseName).filter((n, i, all) => n && all.indexOf(n) !== i))]
 
   function remove() {
     const ok = window.confirm(
@@ -121,7 +127,7 @@ function PoseEditor({ pose, uses }: { pose: Pose; uses: number }) {
         </button>
       }
     >
-      <Field label="Name">
+      <Field label="Name" hint="Every show that uses this pose shows this name">
         <input className="ht-input" value={pose.name} onChange={(e) => lib.rename(pose.id, e.target.value)} />
       </Field>
 
@@ -131,6 +137,11 @@ function PoseEditor({ pose, uses }: { pose: Pose; uses: number }) {
           className={`ht-btn ht-btn--sm ${posing ? 'st-posing' : 'ht-btn--secondary'}`}
           aria-pressed={posing}
           disabled={playing}
+          title={
+            posing
+              ? 'Hand the figure back to the timeline'
+              : 'Put the figure in this pose instead of following the timeline, so the sliders shape it'
+          }
           onClick={() => lib.setPosing(!posing)}
         >
           {posing ? 'Holding this pose' : 'Hold this pose'}
@@ -145,6 +156,13 @@ function PoseEditor({ pose, uses }: { pose: Pose; uses: number }) {
               : 'The monitor holds this pose. Go live to move the servos with the sliders.'
             : 'The figure follows the timeline. Hold the pose to shape it on the figure, servo by servo.'}
       </p>
+
+      {shared.length ? (
+        <div className="ht-banner ht-banner--warn">
+          {shared.length === 1 ? 'Two or more channels are' : 'Some channels are'} named {shared.map((n) => `“${n}”`).join(', ')}.
+          Poses find servos by channel name, so these move together. Rename them in the Inspector to pose them apart.
+        </div>
+      ) : null}
 
       {channels.map((c) => (
         <Joint key={c.id} pose={pose} channel={c} />
@@ -175,11 +193,11 @@ function PoseEditor({ pose, uses }: { pose: Pose; uses: number }) {
         >
           Take from playhead
         </button>
-        <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" onClick={() => lib.duplicate(pose.id)}>
+        <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" title="Make a copy of this pose to vary" onClick={() => lib.duplicate(pose.id)}>
           Duplicate
         </button>
         <span className="ht-spacer" />
-        <button type="button" className="ht-btn ht-btn--sm ht-btn--danger" onClick={remove}>
+        <button type="button" className="ht-btn ht-btn--sm ht-btn--danger" title="Delete this pose from the library, and its cues from this show" onClick={remove}>
           Delete
         </button>
       </div>

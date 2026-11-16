@@ -97,6 +97,7 @@ function Ruler({ width, show, zoom }: { width: number; show: Show; zoom: number 
   return (
     <div
       className="st-ruler"
+      title="Click or drag to move the playhead"
       style={{ width, ...gridBackground(xOf(grid.major, zoom), xOf(grid.minor, zoom)) }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -158,7 +159,11 @@ function LiveValue({ channel }: { channel: Channel }) {
       </span>
     )
   }
-  return <span className="st-track__value">{sampleChannel(channel, t).toFixed(1)}°</span>
+  return (
+    <span className="st-track__value" title="Where this channel is at the playhead">
+      {sampleChannel(channel, t).toFixed(1)}°
+    </span>
+  )
 }
 
 function TrackHeader({ channel, curve, show, selected }: { channel: Channel; curve: Channel; show: Show; selected: boolean }) {
@@ -171,13 +176,18 @@ function TrackHeader({ channel, curve, show, selected }: { channel: Channel; cur
       style={{ height: LANE_H, ['--st-track-color' as string]: channel.color }}
       onPointerDown={() => select({ channelId: channel.id, keyIds: [] })}
     >
-      <div className="st-track__name">{channel.name}</div>
+      <div className="st-track__name" title="Click to select this channel and edit it in the Inspector">
+        {channel.name}
+      </div>
       <div className="st-track__meta">
-        <span>
+        <span title="The servo this channel sends to: servo ID and node ID">
           ID {channel.servo.servoId}
           {protocol === 'dronecan' ? '' : ` · node ${channel.servo.nodeId}`}
         </span>
-        <span className={`st-proto${channel.servo.protocol === 'default' ? '' : ' st-proto--own'}`}>
+        <span
+          className={`st-proto${channel.servo.protocol === 'default' ? '' : ' st-proto--own'}`}
+          title={channel.servo.protocol === 'default' ? 'Protocol: the show default' : 'Protocol: this channel\'s own, not the show default'}
+        >
           {protocolLabel(protocol)}
         </span>
       </div>
@@ -620,14 +630,19 @@ export function Timeline() {
         <div className="st-timeline__top">
           <div className="st-timeline__row" style={{ height: RULER_H }}>
             <div className="st-corner" style={{ width: HEADER_W }}>
-              <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" onClick={() => addChannel()}>
+              <button
+                type="button"
+                className="ht-btn ht-btn--sm ht-btn--ghost"
+                title="Add an empty channel. To add one for a servo on the bus, scan on the Servos tab."
+                onClick={() => addChannel()}
+              >
                 + Channel
               </button>
             </div>
             <Ruler width={width} show={show} zoom={zoom} />
           </div>
           <div className="st-timeline__row st-timeline__row--cues" style={{ height: CUE_H }}>
-            <div className="st-corner st-corner--label" style={{ width: HEADER_W }}>
+            <div className="st-corner st-corner--label" style={{ width: HEADER_W }} title="Pose cues. Double-click this lane to place the open pose.">
               Poses
             </div>
             <CueLane show={show} width={width} zoom={zoom} selected={selection.cueId} />

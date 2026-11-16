@@ -1,5 +1,5 @@
 import { useConnection } from '@ht/stores/connection'
-import { entryTitle, speedLabel, useServos, type ServoEntry } from '@ht/stores/servos'
+import { addressIssue, entryTitle, speedLabel, useServos, type ServoEntry } from '@ht/stores/servos'
 import { useSelectedChannel, useShow } from '../stores/show'
 import { Section } from './fields'
 
@@ -34,6 +34,7 @@ function ConnectionSection() {
         <select
           className="ht-select st-grow"
           aria-label="Serial port"
+          title="The serial port the adapter is on"
           value={selectedPort ?? ''}
           disabled={open || busy}
           // Looks again as the pointer arrives, for an adapter plugged in
@@ -50,22 +51,22 @@ function ConnectionSection() {
           ))}
         </select>
         {c.canRequestPort() ? (
-          <button type="button" className="ht-btn ht-btn--ghost" disabled={open || busy} onClick={() => void c.requestPort()}>
+          <button type="button" className="ht-btn ht-btn--ghost" disabled={open || busy} title="Choose the adapter's port" onClick={() => void c.requestPort()}>
             Add port
           </button>
         ) : (
-          <button type="button" className="ht-btn ht-btn--ghost" disabled={open || busy} onClick={() => void c.refreshPorts()}>
+          <button type="button" className="ht-btn ht-btn--ghost" disabled={open || busy} title="Look for ports again, after plugging in an adapter" onClick={() => void c.refreshPorts()}>
             Refresh
           </button>
         )}
       </div>
       <div className="ht-row">
         {open ? (
-          <button type="button" className="ht-btn ht-btn--ghost" onClick={() => void c.disconnect()}>
+          <button type="button" className="ht-btn ht-btn--ghost" title="Close the port. This turns the servos off." onClick={() => void c.disconnect()}>
             Disconnect
           </button>
         ) : (
-          <button type="button" className="ht-btn ht-btn--primary" disabled={busy || !selectedPort} onClick={() => void c.connect()}>
+          <button type="button" className="ht-btn ht-btn--primary" disabled={busy || !selectedPort} title="Open the port and check that an adapter answers" onClick={() => void c.connect()}>
             {busy ? 'Connecting' : 'Connect'}
           </button>
         )}
@@ -111,11 +112,14 @@ function ScanSection() {
       title="Servos on the bus"
       actions={
         scanning ? (
-          <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" onClick={() => useServos.getState().cancelScan()}>
+          <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" title="Stop scanning" onClick={() => useServos.getState().cancelScan()}>
             Stop
           </button>
         ) : (
-          <button type="button" className="ht-btn ht-btn--sm ht-btn--secondary" disabled={!ready} onClick={() => void useServos.getState().scan()}>
+          <button type="button" className="ht-btn ht-btn--sm ht-btn--secondary" disabled={!ready}
+            title="Look for servos on the bus, at every bitrate and protocol. Takes a few seconds."
+            onClick={() => void useServos.getState().scan()}
+          >
             Scan
           </button>
         )
@@ -128,6 +132,7 @@ function ScanSection() {
       <ul className="st-servolist">
         {entries.map((e) => {
           const owner = used(e)
+          const issue = addressIssue(e, entries)
           return (
             <li key={e.key} className="st-servolist__item">
               <div>
@@ -137,11 +142,17 @@ function ScanSection() {
                   {e.firmware ? ` · firmware ${e.firmware}` : ''}
                   {owner ? ` · on ${owner}` : ''}
                 </div>
+                {issue ? (
+                  <div className="ht-hint ht-hint--error" title="Give this servo its own ID in the Hitec config tool">
+                    {issue}
+                  </div>
+                ) : null}
               </div>
               <div className="ht-row">
                 <button
                   type="button"
                   className="ht-btn ht-btn--sm ht-btn--ghost"
+                  title="Add a channel that sends to this servo"
                   onClick={() => {
                     matchSpeed(e)
                     useShow
