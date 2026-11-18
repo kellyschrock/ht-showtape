@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CMD, REG, degreesToPosition } from '@ht/protocol'
+import { CMD, REG, degreesToPosition, positionDegrees } from '@ht/protocol'
 import { newChannel, newShow } from '../show/model'
-import { plan, ServoOutput, type OutputBus } from './output'
+import { plan, planRamps, rampDegrees, ServoOutput, type OutputBus } from './output'
 
 function showWith(...keys: Array<[number, number]>) {
   const show = newShow()
@@ -61,8 +61,15 @@ describe('ServoOutput', () => {
     out.disarm()
     out.tick()
     await settle()
-    // 100 deg/s for 100 ms from 0 is 10 degrees, not the 60 the show asks for.
-    expect(writes.at(-1)!.value).toBe(degreesToPosition(10))
+    // Ramping in from 0, eased: 100 ms into a 6 s ramp has barely moved, not snapped to 60.
+    expect(positionDegrees(writes.at(-1)!.value)).toBeGreaterThan(0)
+    expect(positionDegrees(writes.at(-1)!.value)).toBeLessThan(0.5)
+    // Without the ramp, the channel's max speed: 100 deg/s for 100 ms is 10 degrees.
+    out.cancelRamps()
+    wall = 200
+    out.tick()
+    await settle()
+    expect(positionDegrees(writes.at(-1)!.value)).toBeCloseTo(10, 0)
   })
 
   it("sends a tick's positions back to back, without the bus's pause after each write", async () => {
@@ -93,8 +100,10 @@ describe('ServoOutput', () => {
   it('does not resend an unchanged position until the resend interval', async () => {
     const show = showWith([0, 0])
     let wall = 0
-    const { bus, writes } = fakeBus(null)
+    const { bus, writes } = fakeBus(degreesToPosition(0))
     const out = new ServoOutput(bus, () => show, () => 0, undefined, () => wall)
+    await out.arm()
+    out.disarm()
     out.tick()
     await settle()
     wall = 20
@@ -105,6 +114,154 @@ describe('ServoOutput', () => {
     out.tick()
     await settle()
     expect(writes).toHaveLength(2)
+  })
+
+  describe('going live', () => {
+    /** Ticks every 20 ms until `ms`, returning each tick's position per servo ID, in degrees. */
+    async function run(out: ServoOutput, writes: Array<{ servoId: number; value: number }>, setWall: (ms: number) => void, ms: number) {
+      for (let at = 20; at <= ms; at += 20) {
+        setWall(at)
+        out.tick()
+        await settle()
+      }
+      const by = new Map<number, number[]>()
+      for (const w of writes) by.set(w.servoId, [...(by.get(w.servoId) ?? []), positionDegrees(w.value)])
+      return by
+    }
+
+    it('ramps every servo in from where it was read, eased, arriving together', async () => {
+      const show = showWith([0, 30])
+      show.approachSpeed = 15
+      show.channels.push({ ...newChannel(1), maxSpeed: 180, keys: [{ id: 'k', t: 0, v: -10, ease: 'linear' }] })
+      let wall = 0
+      const { bus, writes } = fakeBus(degreesToPosition(0))
+      const out = new ServoOutput(bus, () => show, () => 0, undefined, () => wall)
+      await out.arm()
+      out.disarm()
+      expect(out.ramping).toBe(true)
+      // 30 degrees at 15 deg/s, eased: 1.5 x 30 / 15 = 3 s for both.
+      const by = await run(out, writes, (ms) => (wall = ms), 3200)
+      const a = by.get(1)!
+      const b = by.get(2)!
+      // Eased in: the first step is far below the top speed's 0.3 degrees per tick.
+      expect(a[0]!).toBeLessThan(0.05)
+      // Never faster than the approach speed.
+      for (let i = 1; i < a.length; i++) expect(Math.abs(a[i]! - a[i - 1]!)).toBeLessThanOrEqual(15 / 50 + 0.03)
+      // Halfway in time, each is halfway there: they arrive together.
+      expect(a[74]!).toBeCloseTo(15, 0)
+      expect(b[74]!).toBeCloseTo(-5, 0)
+      expect(a.at(-1)!).toBeCloseTo(30, 1)
+      expect(b.at(-1)!).toBeCloseTo(-10, 1)
+      expect(out.ramping).toBe(false)
+    })
+
+    it('sends nothing to a servo it could not read, and ramps it in once it answers', async () => {
+      const show = showWith([0, 20])
+      let wall = 0
+      const { bus, writes } = fakeBus(null)
+      const out = new ServoOutput(bus, () => show, () => 0, undefined, () => wall)
+      await out.arm()
+      out.disarm()
+      expect(out.silent).toEqual([show.channels[0]!.name])
+      await run(out, writes, (ms) => (wall = ms), 2900)
+      expect(writes).toHaveLength(0)
+
+      vi.mocked(bus.tryRead).mockResolvedValue(degreesToPosition(0))
+      await run(out, writes, (ms) => (wall = 2900 + ms), 400)
+      expect(out.silent).toEqual([])
+      expect(out.ramping).toBe(true)
+      expect(writes.length).toBeGreaterThan(0)
+      expect(positionDegrees(writes[0]!.value)).toBeLessThan(0.5)
+    })
+
+    it('ramps again when the show has moved on by the time it arrives', async () => {
+      const show = showWith([0, 10])
+      show.approachSpeed = 30
+      let wall = 0
+      const { bus, writes } = fakeBus(degreesToPosition(0))
+      const out = new ServoOutput(bus, () => show, () => 0, undefined, () => wall)
+      await out.arm()
+      out.disarm()
+      // A scrub mid-ramp: the show now wants -20.
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: -20, ease: 'linear' }]
+      await run(out, writes, (ms) => (wall = ms), 520)
+      expect(out.ramping).toBe(true)
+      const by = await run(out, writes, (ms) => (wall = 520 + ms), 1600)
+      const a = by.get(1)!
+      for (let i = 1; i < a.length; i++) expect(Math.abs(a[i]! - a[i - 1]!)).toBeLessThanOrEqual(30 / 50 + 0.03)
+      expect(a.at(-1)!).toBeCloseTo(-20, 1)
+    })
+  })
+
+  describe('a jump while not playing', () => {
+    async function settled(v: number) {
+      const show = showWith([0, v])
+      show.approachSpeed = 15
+      let wall = 0
+      const { bus, writes } = fakeBus(degreesToPosition(v))
+      const out = new ServoOutput(bus, () => show, () => 0, undefined, () => wall)
+      await out.arm()
+      out.disarm()
+      const tick = async (ms: number) => {
+        wall += ms
+        out.tick()
+        await settle()
+        return positionDegrees(writes.at(-1)!.value)
+      }
+      await tick(20)
+      return { show, out, tick }
+    }
+
+    it('is ramped to, as going live is', async () => {
+      const { show, out, tick } = await settled(50)
+      // A pose held: the target drops 50 degrees at once.
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 0, ease: 'linear' }]
+      const first = await tick(20)
+      expect(out.ramping).toBe(true)
+      expect(first).toBeGreaterThan(49.9)
+      let prev = first
+      // 1.5 x 50 / 15 = 5 s.
+      for (let i = 0; i < 260; i++) {
+        const at = await tick(20)
+        expect(Math.abs(at - prev)).toBeLessThanOrEqual(15 / 50 + 0.03)
+        prev = at
+      }
+      expect(prev).toBeCloseTo(0, 1)
+    })
+
+    it('is followed at max speed while playing', async () => {
+      const { show, out, tick } = await settled(50)
+      out.rampJumps = () => false
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 0, ease: 'linear' }]
+      // The channel's 100 deg/s: 2 degrees in 20 ms.
+      expect(await tick(20)).toBeCloseTo(48, 1)
+      expect(out.ramping).toBe(false)
+    })
+
+    it('leaves small moves, like dragging a slider, to max speed', async () => {
+      const { show, out, tick } = await settled(10)
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 11.5, ease: 'linear' }]
+      expect(await tick(20)).toBeCloseTo(11.5, 1)
+      expect(out.ramping).toBe(false)
+    })
+  })
+
+  describe('planRamps', () => {
+    it('gives a servo already in place no ramp', () => {
+      const show = showWith([0, 10])
+      const id = show.channels[0]!.id
+      expect(planRamps(show, show.channels, 0, new Map([[id, 10]]), 0).size).toBe(0)
+    })
+
+    it("keeps to a channel's own speed when it is lower", () => {
+      const show = showWith([0, 10])
+      show.approachSpeed = 15
+      show.channels[0]!.maxSpeed = 5
+      const id = show.channels[0]!.id
+      const ramp = planRamps(show, show.channels, 0, new Map([[id, 0]]), 0).get(id)!
+      expect(ramp.durationMs).toBeCloseTo(3000)
+      expect(rampDegrees(ramp, 1500)).toBeCloseTo(5)
+    })
   })
 
   describe('limp', () => {

@@ -1,5 +1,5 @@
 import { PROTOCOLS, SPEEDS, protocolLabel, type Protocol } from '@ht/protocol'
-import { SOURCES, type Channel, type ChannelProtocol, type Ease, type FrameRate } from '../show/model'
+import { MAX_APPROACH_SPEED, SOURCES, type Channel, type ChannelProtocol, type Ease, type FrameRate } from '../show/model'
 import { segmentSpeed, tooFastSegments } from '../show/sample'
 import { formatSeconds, parseSeconds } from '../show/timecode'
 import { EASES, useSelectedChannel, useShow } from '../stores/show'
@@ -467,6 +467,15 @@ function ShowPanel() {
           <NumberField value={show.outputHz} min={1} max={200} suffix="Hz" onChange={(v) => edit((s) => ({ ...s, outputHz: Math.round(v) }), 'hz')} />
         </Field>
         {armed ? <p className="ht-hint">Output rate changes apply the next time servos go live.</p> : null}
+        <Field label="Go-live speed" hint="Going live, each servo eases from wherever it is to where the show has it, no faster than this, and all arrive together. Keep it slow for a large figure. The player homes at this speed too.">
+          <NumberField
+            value={show.approachSpeed}
+            min={1}
+            max={MAX_APPROACH_SPEED}
+            suffix="°/s"
+            onChange={(v) => edit((s) => ({ ...s, approachSpeed: v }), 'approachSpeed')}
+          />
+        </Field>
       </Section>
     </>
   )

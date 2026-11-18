@@ -123,9 +123,22 @@ The bitrate is per show, because one adapter runs one bitrate.
 ## Safety
 
 Every value sent is clamped to the channel's minimum and maximum, then
-limited to its maximum speed. When the servos go live, each servo's present
-position is read first, so the first move eases from where the servo actually
-is. A show file with a missing or malformed limit loads with the safe default
+limited to its maximum speed.
+
+Going live, each servo's present position is read first, and every servo
+ramps from there to where the show has it: eased in and out, no faster than
+the **Go-live speed** on the Show tab (15°/s unless set), and timed so they
+all arrive together. Going live pauses the show, and play waits until the
+ramp is done; the button reads **Going live** meanwhile. A servo whose
+position cannot be read is sent nothing, and is listed as **No reply**. It
+is asked again every few seconds and ramped in once it answers.
+
+The same ramp is used whenever the target jumps while the show is not
+playing: holding a pose, switching poses, ending the hold, letting go of
+the Move slider, clicking the ruler. Play waits for it here too. Small
+moves, such as dragging a pose slider, follow at the channel's max speed,
+and while playing the timeline is followed as drawn. Between loops the
+player eases back to the first pose the same way. A show file with a missing or malformed limit loads with the safe default
 rather than none.
 
 The channel's limits only hold while this app is driving the servo. The
@@ -145,8 +158,9 @@ node dist-player/showtape-play.cjs show.showtape --loop --gap 10
 node dist-player/showtape-play.cjs show.showtape --simulator   # no hardware
 ```
 
-Before playing it eases every servo slowly (`--home-speed`, 30 deg/s by
-default) from wherever it is to the show's first pose. When the show ends,
+Before playing it ramps every servo, as going live does, from wherever it
+is to the show's first pose, at the show's go-live speed (`--home-speed`
+overrides it). A servo it cannot read is sent nothing until it answers. When the show ends,
 or on Ctrl+C or `systemctl stop`, it eases them back to rest before letting
 go; a second Ctrl+C quits at once. Solo is ignored and mute is kept. If the
 adapter goes away it exits with an error, for systemd to restart it.

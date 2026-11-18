@@ -83,6 +83,27 @@ describe('Player', () => {
     expect(writes.at(-1)!.degrees).toBeCloseTo(0, 1)
   })
 
+  it('eases back to the first pose between runs, rather than jumping', async () => {
+    const show = showWith([0, 0], [1000, 40])
+    show.channels[0]!.maxSpeed = 0
+    const { bus, writes } = fakeBus(0)
+    const player = new Player(bus, show, { loop: true, gapMs: 100, homeSpeed: 30 })
+    const played = player.play()
+    // Played through once (40 deg in 1 s), then 40 deg back at 30 deg/s, eased: 2 s.
+    await vi.advanceTimersByTimeAsync(1300)
+    const before = writes.length
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(player.state).toBe('homing')
+    expect(player.runs).toBe(1)
+    expect(biggestStep(writes.slice(before))).toBeLessThanOrEqual(30 / 50 + 0.05)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(player.runs).toBe(2)
+    const stopped = player.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    await stopped
+    await played
+  })
+
   it('can be stopped while still homing', async () => {
     const show = showWith([0, 60])
     const { bus } = fakeBus(0)
@@ -95,6 +116,23 @@ describe('Player', () => {
     await played
     expect(player.runs).toBe(0)
     expect(player.state).toBe('idle')
+  })
+
+  it('homes and plays without a servo that never answers, sending it nothing', async () => {
+    const show = showWith([0, 20], [1000, 40])
+    show.channels.push({ ...newChannel(1), keys: [{ id: 'k', t: 0, v: 30, ease: 'linear' }] })
+    const { bus, writes } = fakeBus(0)
+    // Servo 2 never answers a position read.
+    vi.mocked(bus.tryRead).mockImplementation(async (to) => (to.servoId === 2 ? null : degreesToPosition(0)))
+    const log: string[] = []
+    const player = new Player(bus, show, { homeSpeed: 60, log: (m) => log.push(m) })
+    const played = player.play()
+    await vi.advanceTimersByTimeAsync(800)
+    expect(player.state).toBe('playing')
+    await vi.advanceTimersByTimeAsync(3000)
+    await played
+    expect(writes.some((w) => w.servoId === 2)).toBe(false)
+    expect(log.some((m) => m.includes('Channel 2') && m.includes('sent nothing'))).toBe(true)
   })
 
   it('plays every channel even when the show was saved with one soloed', async () => {

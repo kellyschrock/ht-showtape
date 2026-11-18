@@ -120,6 +120,12 @@ export interface Show {
   }
   /** How often playback sends positions, in hertz. */
   outputHz: number
+  /**
+   * The fastest a servo moves while going live, from wherever it is to
+   * where the show has it, in degrees per second. Slower than a channel's
+   * max speed, since nobody chose where the figure starts from.
+   */
+  approachSpeed: number
   channels: Channel[]
   cues: Cue[]
   /**
@@ -201,6 +207,9 @@ export function duplicateChannel(show: Show, id: string): Channel | null {
   }
 }
 
+export const DEFAULT_APPROACH_SPEED = 15
+export const MAX_APPROACH_SPEED = 360
+
 export function newShow(): Show {
   return {
     format: SHOW_FORMAT,
@@ -209,6 +218,7 @@ export function newShow(): Show {
     source: { kind: 'time', durationMs: 30_000, fps: 30, bpm: null },
     bus: { protocol: 'can20a', speedCode: 0 },
     outputHz: 50,
+    approachSpeed: DEFAULT_APPROACH_SPEED,
     channels: [newChannel(0)],
     cues: [],
     poses: [],
@@ -290,6 +300,7 @@ export function parseShow(json: unknown): Show {
       speedCode: Math.trunc(num(bus.speedCode, base.bus.speedCode)),
     },
     outputHz: Math.min(200, Math.max(1, num(o.outputHz, base.outputHz))),
+    approachSpeed: Math.min(MAX_APPROACH_SPEED, Math.max(1, num(o.approachSpeed, base.approachSpeed))),
     channels: channels.map((raw, i) => parseChannel(raw, i)),
     cues: sortCues((Array.isArray(o.cues) ? o.cues : []).map(parseCue).filter((c): c is Cue => c != null)),
     poses: parsePoses(o.poses),

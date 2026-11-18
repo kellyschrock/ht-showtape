@@ -23,7 +23,7 @@ Options:
   --port <path>         Serial port of the DPC-20 (default: the first that looks like one)
   --loop                Play again each time the show ends
   --gap <seconds>       Pause between runs when looping (default 0)
-  --home-speed <deg/s>  Fastest a servo moves to the first pose and back to rest (default 30)
+  --home-speed <deg/s>  Fastest a servo moves to the first pose and back to rest (default: the show's go-live speed)
   --simulator           Play to ht-servo's simulated adapter instead of hardware
   --list-ports          List serial ports and exit
   --verbose             Log the adapter's notes as it is brought up
@@ -84,7 +84,7 @@ async function main(): Promise<number> {
   }
 
   const gapMs = number(values.gap, '--gap', 0) * 1000
-  const homeSpeed = number(values['home-speed'], '--home-speed', 30)
+  const homeSpeed = values['home-speed'] == null ? undefined : number(values['home-speed'], '--home-speed', 0)
   if (homeSpeed === 0) throw new Error('--home-speed must be more than 0.')
   // Poses placed on the timeline play from the copies the show file keeps.
   const show = resolveShow(parseShow(JSON.parse(await readFile(file, 'utf8'))))
@@ -107,7 +107,7 @@ async function main(): Promise<number> {
     if (!bus.reopening) log(`Port error: ${error.message}`)
   })
 
-  const player = new Player(bus, show, { loop: values.loop, gapMs, homeSpeed, log })
+  const player = new Player(bus, show, { loop: values.loop, gapMs, log, ...(homeSpeed == null ? {} : { homeSpeed }) })
   let signals = 0
   const onSignal = (name: string) => {
     if (++signals > 1) process.exit(130)
