@@ -10,6 +10,7 @@ import { ChannelName } from './ChannelName'
 import { MonitorPanel } from './MonitorPanel'
 import { PosesPanel } from './PosesPanel'
 import { ServosPanel } from './ServosPanel'
+import { ServoLimitsSection } from './ServoLimits'
 
 export type InspectorTab = 'selection' | 'poses' | 'show' | 'servos' | 'monitor'
 
@@ -344,6 +345,8 @@ function ChannelSection({ channel }: { channel: Channel }) {
           <input type="checkbox" checked={channel.invert} onChange={(e) => set({ invert: e.target.checked }, 'invert')} />
         </Field>
       </Section>
+
+      <ServoLimitsSection channel={channel} />
 
       <div className="ht-row">
         <button
