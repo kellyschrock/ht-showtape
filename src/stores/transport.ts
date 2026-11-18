@@ -6,6 +6,8 @@ import type { Pose, Show } from '../show/model'
 import { holdPose, poseName, resolveShow } from '../show/poses'
 import { channelDegrees, roundDegrees } from '../show/sample'
 import { heldPose, usePoses } from './poses'
+import { holdJog } from '../show/jog'
+import { useJog } from './jog'
 import { useShow } from './show'
 
 /**
@@ -64,6 +66,7 @@ export function showTime(): number {
   return clock.now()
 }
 let held: { show: Show; pose: Pose; out: Show } | null = null
+let jogged: { show: Show; jog: object; out: Show } | null = null
 
 /**
  * The show as the servos get it: cues turned into keys, and while a pose is
@@ -71,11 +74,22 @@ let held: { show: Show; pose: Pose; out: Show } | null = null
  * read this, so they always agree.
  */
 export function playbackShow(): Show {
-  const show = resolveShow(useShow.getState().show)
+  let show = resolveShow(useShow.getState().show)
   const pose = heldPose()
-  if (!pose) return show
-  if (held?.show !== show || held.pose !== pose) held = { show, pose, out: holdPose(show, pose) }
-  return held.out
+  if (pose) {
+    if (held?.show !== show || held.pose !== pose) held = { show, pose, out: holdPose(show, pose) }
+    show = held.out
+  }
+  // A channel moved by the Channel tab's slider holds that, over a pose too.
+  const jog = useJog.getState().jog
+  if (!jog) return show
+  if (jogged?.show !== show || jogged.jog !== jog) jogged = { show, jog, out: holdJog(show, jog) }
+  return jogged.out
+}
+
+/** Where the output last told a channel's servo to go, in degrees at the servo, or null when not live. */
+export function commandedDegrees(channelId: string): number | null {
+  return output?.positions.get(channelId) ?? null
 }
 
 let output: ServoOutput | null = null
@@ -162,6 +176,7 @@ export const useTransport = create<TransportState>((set, get) => {
     play() {
       // Playing hands the figure back to the timeline.
       usePoses.getState().setPosing(false)
+      useJog.getState().stop()
       if (clock.now() >= duration()) clock.seek(0)
       clock.play()
       set({ playing: true })

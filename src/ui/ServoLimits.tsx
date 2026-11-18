@@ -3,14 +3,23 @@ import { useConnection } from '@ht/stores/connection'
 import { servoKey } from '@ht/stores/servos'
 import { channelTarget } from '../playback/output'
 import type { Channel } from '../show/model'
-import { roundDegrees } from '../show/sample'
-import { compareLimits, servoDegreeRange, type DegreeRange } from '../show/servoLimits'
+import { jogRange } from '../show/jog'
+import { roundDegrees, sampleChannel } from '../show/sample'
+import { compareLimits, fromServo, servoDegreeRange, type DegreeRange, type ServoRange } from '../show/servoLimits'
+import { useJog } from '../stores/jog'
 import { useServoLimits } from '../stores/servoLimits'
 import { useShow } from '../stores/show'
-import { useTransport } from '../stores/transport'
+import { commandedDegrees, playbackShow, showTime, useTransport } from '../stores/transport'
 import { Field, Section } from './fields'
 
 const deg = (v: number) => `${v.toFixed(1)}°`
+
+/** How often the servo's actual position is read while it is being moved. */
+const ACTUAL_READ_MS = 250
+/** Actual this far from the slider, once the output has caught up, means something is in the way. */
+const STALL_DEGREES = 1.5
+/** Reads in a row at the same place before the servo counts as stopped. */
+const STILL_READS = 3
 const span = (r: DegreeRange) => `${deg(r.min)} to ${deg(r.max)}`
 
 /**
@@ -119,6 +128,8 @@ export function ServoLimitsSection({ channel }: { channel: Channel }) {
         </div>
       ) : null}
 
+      <JogControls channel={channel} servo={range} />
+
       {ready ? (
         <>
           <div className="ht-row">
@@ -142,7 +153,7 @@ export function ServoLimitsSection({ channel }: { channel: Channel }) {
             </button>
           </div>
           <p className="ht-hint">
-            {note ?? 'To find an end stop, hold a pose on the Poses tab, make this servo limp, and move it there by hand.'}
+            {note ?? 'Move the servo to an end stop with the slider, then set the limit there.'}
           </p>
         </>
       ) : null}
@@ -169,4 +180,148 @@ function LimitCheckText({ check }: { check: NonNullable<ReturnType<typeof compar
         </p>
       )
   }
+}
+
+/**
+ * A slider that takes the channel off the timeline and moves its servo,
+ * past the channel's limits but inside the servo's, slowly. See show/jog.
+ */
+function JogControls({ channel, servo }: { channel: Channel; servo: ServoRange | null }) {
+  const jog = useJog((s) => (s.jog?.channelId === channel.id ? s.jog : null))
+  const armed = useTransport((s) => s.armed)
+  const ready = useConnection((s) => s.state === 'ready')
+  const [actual, setActual] = useState<number | null>(null)
+  /** Consecutive reads that found the servo where the one before did. */
+  const [still, setStill] = useState(0)
+  const [commanded, setCommanded] = useState<number | null>(null)
+  const range = jogRange(channel, servo)
+  const live = armed && ready
+
+  // The slider lets go when the channel does: another channel selected,
+  // another tab, or the panel closed.
+  useEffect(() => () => useJog.getState().stop(), [channel.id])
+
+  // A range read after the jog began, the servo's limits arriving or
+  // changing, applies to it.
+  useEffect(() => {
+    const j = useJog.getState().jog
+    if (j?.channelId === channel.id && (j.range.min !== range.min || j.range.max !== range.max)) {
+      useJog.getState().start(channel.id, j.value, range)
+    }
+  }, [channel.id, range.min, range.max])
+
+  // While moving it live, where the servo really is, and where it was told to go.
+  const jogging = jog != null
+  useEffect(() => {
+    setActual(null)
+    setStill(0)
+    setCommanded(null)
+    if (!jogging || !live) return
+    const target = channelTarget(useShow.getState().show, channel)
+    let stopped = false
+    let reading = false
+    let last: number | null = null
+    let stillReads = 0
+    const timer = setInterval(() => {
+      const c = commandedDegrees(channel.id)
+      setCommanded(c == null ? null : fromServo(channel, c))
+      if (reading) return
+      reading = true
+      void useServoLimits
+        .getState()
+        .readHere(channel, target)
+        .then((v) => {
+          if (stopped) return
+          stillReads = v != null && last != null && Math.abs(v - last) < 0.1 ? stillReads + 1 : 0
+          last = v
+          setActual(v)
+          setStill(stillReads)
+        })
+        .finally(() => {
+          reading = false
+        })
+    }, ACTUAL_READ_MS)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+    }
+    // channel is read fresh by the effect when what addresses or converts it changes.
+  }, [jogging, live, channel.id, channel.trim, channel.invert, channel.servo.servoId, channel.servo.nodeId, channel.servo.protocol])
+
+  /** Where the channel is now, to start the slider from without a jump. */
+  function here(): number {
+    const c = commandedDegrees(channel.id)
+    if (c != null) return fromServo(channel, c)
+    const shown = playbackShow().channels.find((x) => x.id === channel.id)
+    return shown ? sampleChannel(shown, showTime()) : channel.rest
+  }
+
+  function move(v: number) {
+    if (useTransport.getState().playing) useTransport.getState().pause()
+    if (jog) useJog.getState().set(v)
+    else useJog.getState().start(channel.id, v, range)
+  }
+
+  function nudge(by: number) {
+    move(roundDegrees((jog ? jog.value : here()) + by))
+  }
+
+  const value = jog?.value ?? roundDegrees(Math.min(range.max, Math.max(range.min, here())))
+  const caughtUp = commanded != null && jog != null && Math.abs(commanded - jog.value) < 0.2
+  // Short of the slider is only a stop once the servo has stopped moving:
+  // on the way there it trails what it was told.
+  const stalled = caughtUp && still >= STILL_READS && actual != null && Math.abs(actual - jog.value) > STALL_DEGREES
+
+  return (
+    <>
+      <Field label="Move" hint="Takes this channel off the timeline and moves its servo, up to the servo's own limits, at no more than 30°/s">
+        <input
+          className="ht-range st-grow"
+          type="range"
+          aria-label="Move the servo"
+          min={range.min}
+          max={range.max}
+          step={0.1}
+          value={value}
+          onChange={(e) => move(Number(e.target.value))}
+        />
+      </Field>
+      <div className="ht-row">
+        {[-1, -0.1, 0.1, 1].map((by) => (
+          <button
+            key={by}
+            type="button"
+            className="ht-btn ht-btn--sm ht-btn--ghost"
+            title={`Move ${by > 0 ? 'up' : 'down'} ${Math.abs(by)}°`}
+            onClick={() => nudge(by)}
+          >
+            {by > 0 ? '+' : '−'}
+            {Math.abs(by)}°
+          </button>
+        ))}
+        <span className="ht-hint">{jog ? deg(jog.value) : ''}</span>
+        <span className="ht-spacer" />
+        {jog ? (
+          <button
+            type="button"
+            className="ht-btn ht-btn--sm ht-btn--secondary"
+            title="Let the channel follow the timeline again"
+            onClick={() => useJog.getState().stop()}
+          >
+            Back to timeline
+          </button>
+        ) : null}
+      </div>
+      {jog ? (
+        live ? (
+          <p className={`ht-hint${stalled ? ' ht-hint--error' : ''}`}>
+            {actual == null ? 'Reading the servo' : `Servo at ${deg(actual)}.`}
+            {stalled ? ` It is ${deg(Math.abs(actual - jog.value))} short of the slider, so something may be stopping it.` : ''}
+          </p>
+        ) : (
+          <p className="ht-hint">Servos are off, so only the Monitor follows the slider. Turn the servos live to move the servo.</p>
+        )
+      ) : null}
+    </>
+  )
 }

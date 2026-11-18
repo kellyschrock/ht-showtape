@@ -75,8 +75,12 @@ npm run dev                           # browser only, at the printed URL
   them with the channel's own, through its trim and invert. **Use servo's
   limits** copies them to the channel; **Write to servo** stores the
   channel's in the servo, saves them and resets it (output must be off).
-  **Set min here** and **Set max here** take the servo's present position,
-  for finding an end stop with the servo limp.
+  **Move** is a slider, with nudge buttons, that takes the channel off the
+  timeline and moves its servo at up to 30°/s, past the channel's limits
+  but not the servo's. It warns when the servo settles short of the
+  slider, as it does against a stop. **Set min here** and **Set max here**
+  take the servo's actual position. Pressing play, **Back to timeline**,
+  or leaving the channel hands it back.
 
 ## Poses
 
