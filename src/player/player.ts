@@ -82,6 +82,8 @@ export class Player {
       () => (this.phase === 'playing' || this.phase === 'gap' ? this.clock.now() : 0),
       (error) => this.fail(error)
     )
+    // Homing, resting and the jump back to the start between runs are ramped; the show plays as drawn.
+    this.output.rampJumps = () => this.phase !== 'playing' && this.phase !== 'gap'
   }
 
   get state(): Phase {
@@ -145,10 +147,15 @@ export class Player {
       void this.stop()
       return
     }
-    // Held on the last pose through the gap, then round again.
+    // Held on the last pose through the gap, then eased back to the first
+    // pose and round again. The end and the start are rarely the same pose.
     this.phase = 'gap'
     setTimeout(() => {
-      if (this.phase === 'gap') this.start()
+      if (this.phase !== 'gap') return
+      this.phase = 'homing'
+      void this.arrive().then(() => {
+        if (this.phase === 'homing') this.start()
+      })
     }, this.options.gapMs)
   }
 

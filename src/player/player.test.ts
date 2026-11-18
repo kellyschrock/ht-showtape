@@ -83,6 +83,27 @@ describe('Player', () => {
     expect(writes.at(-1)!.degrees).toBeCloseTo(0, 1)
   })
 
+  it('eases back to the first pose between runs, rather than jumping', async () => {
+    const show = showWith([0, 0], [1000, 40])
+    show.channels[0]!.maxSpeed = 0
+    const { bus, writes } = fakeBus(0)
+    const player = new Player(bus, show, { loop: true, gapMs: 100, homeSpeed: 30 })
+    const played = player.play()
+    // Played through once (40 deg in 1 s), then 40 deg back at 30 deg/s, eased: 2 s.
+    await vi.advanceTimersByTimeAsync(1300)
+    const before = writes.length
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(player.state).toBe('homing')
+    expect(player.runs).toBe(1)
+    expect(biggestStep(writes.slice(before))).toBeLessThanOrEqual(30 / 50 + 0.05)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(player.runs).toBe(2)
+    const stopped = player.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    await stopped
+    await played
+  })
+
   it('can be stopped while still homing', async () => {
     const show = showWith([0, 60])
     const { bus } = fakeBus(0)

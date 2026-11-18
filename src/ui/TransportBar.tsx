@@ -73,7 +73,7 @@ function OutputControl() {
 
 export function TransportBar() {
   const playing = useTransport((s) => s.playing)
-  const goingLive = useTransport((s) => s.goingLive)
+  const easing = useTransport((s) => s.easing)
   const loop = useTransport((s) => s.loop)
   const snap = useTransport((s) => s.snap)
   const zoom = useTransport((s) => s.zoom)
@@ -90,8 +90,8 @@ export function TransportBar() {
         <button
           type="button"
           className={`st-tbtn st-tbtn--play${playing ? ' st-tbtn--on' : ''}`}
-          disabled={goingLive}
-          title={goingLive ? 'Waiting for the servos to arrive where the show starts' : 'Play or pause (Space)'}
+          disabled={easing}
+          title={easing ? 'Waiting for the servos to arrive, at the go-live speed' : 'Play or pause (Space)'}
           onClick={() => t.toggle()}
         >
           {playing ? (

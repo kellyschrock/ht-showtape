@@ -32,6 +32,12 @@ import { clamp, sampleChannel, servoDegrees, slew } from '../show/sample'
  * cannot be read is sent nothing at all, since there is nothing to ramp
  * from; it is asked again every few seconds (each unanswered read holds the
  * bus for its timeout), and ramped in when it answers.
+ *
+ * The same goes for any other sudden change in where the show has a servo
+ * while it is not playing: holding a pose, letting go of one, a click on
+ * the ruler. The figure is being put somewhere, not performing, so it is
+ * ramped there the same way rather than sent at the channel's max speed.
+ * Playing, the curve is followed as drawn; its moves were chosen.
  */
 
 /** The part of ht-servo's Bus this needs, so tests can stand in for it. */
@@ -44,6 +50,8 @@ const UNREAD_RETRY_MS = 3000
 const RAMP_MIN_DEG = 0.05
 /** A ramp that ends this far from where the show now has the servo is followed by another. */
 const RERAMP_DEG = 0.5
+/** A target that jumps this far from where the servo was told to be is ramped to. */
+const JUMP_DEG = 2
 const POSITION_MASK = 16383
 
 export interface OutputStats {
@@ -146,9 +154,17 @@ export class ServoOutput {
   private lastLimpRead = 0
   private ramps = new Map<string, Ramp>()
   private lastUnreadTry = 0
+  /** Where the show had each servo on the last tick, to tell a jump from a move. */
+  private lastWant = new Map<string, number>()
 
   /** Called with each limp channel's position as it is read, in degrees at the servo. */
   onLimpPosition: ((channelId: string, degrees: number) => void) | null = null
+
+  /**
+   * Whether a sudden jump in where the show has a servo is ramped to, as
+   * going live is. True unless the show is playing, when the curve rules.
+   */
+  rampJumps: () => boolean = () => true
 
   constructor(
     private readonly bus: OutputBus,
@@ -201,6 +217,7 @@ export class ServoOutput {
     this.lastDegrees.clear()
     this.lastSent.clear()
     this.ramps.clear()
+    this.lastWant.clear()
     this.stats_ = { achievedHz: 0, dropped: 0, writes: 0 }
     const silent: string[] = []
     await this.bus.run(async () => {
@@ -302,6 +319,7 @@ export class ServoOutput {
     const t = this.getTime()
     // A servo never read is sent nothing: there is nowhere known to ease it from.
     const planned = plan(show, t, this.lastDegrees, dtMs).filter((w) => !this.limp.has(w.channelId) && this.lastDegrees.has(w.channelId))
+    this.rampJumped(show, planned, t, at)
     const writes = planned.map((w) => this.ramped(show, w, at))
     // A channel muted, soloed out or gone since its ramp began drops it.
     for (const id of this.ramps.keys()) if (!planned.some((w) => w.channelId === id)) this.ramps.delete(id)
@@ -342,6 +360,28 @@ export class ServoOutput {
       .finally(() => {
         this.busy = false
       })
+  }
+
+  /**
+   * Starts ramps, timed to arrive together, for the servos whose target has
+   * just jumped away from where they were told to be. One already ramping
+   * finishes first, and ramps again from there if it needs to.
+   */
+  private rampJumped(show: Show, planned: readonly PlannedWrite[], t: number, at: number): void {
+    const guard = this.rampJumps()
+    const jumped: Channel[] = []
+    for (const w of planned) {
+      const before = this.lastWant.get(w.channelId)
+      this.lastWant.set(w.channelId, w.want)
+      // No target before: just unmuted or soloed in, which is a jump too.
+      if (!guard || before === w.want || this.ramps.has(w.channelId)) continue
+      const told = this.lastDegrees.get(w.channelId)
+      if (told == null || Math.abs(w.want - told) <= JUMP_DEG) continue
+      const channel = show.channels.find((c) => c.id === w.channelId)
+      if (channel) jumped.push(channel)
+    }
+    if (jumped.length === 0) return
+    for (const [id, ramp] of planRamps(show, jumped, t, this.lastDegrees, at)) this.ramps.set(id, ramp)
   }
 
   /** A planned write, replaced by the ramp's position while the channel has one. */

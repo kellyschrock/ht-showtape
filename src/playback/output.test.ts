@@ -193,6 +193,59 @@ describe('ServoOutput', () => {
     })
   })
 
+  describe('a jump while not playing', () => {
+    async function settled(v: number) {
+      const show = showWith([0, v])
+      show.approachSpeed = 15
+      let wall = 0
+      const { bus, writes } = fakeBus(degreesToPosition(v))
+      const out = new ServoOutput(bus, () => show, () => 0, undefined, () => wall)
+      await out.arm()
+      out.disarm()
+      const tick = async (ms: number) => {
+        wall += ms
+        out.tick()
+        await settle()
+        return positionDegrees(writes.at(-1)!.value)
+      }
+      await tick(20)
+      return { show, out, tick }
+    }
+
+    it('is ramped to, as going live is', async () => {
+      const { show, out, tick } = await settled(50)
+      // A pose held: the target drops 50 degrees at once.
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 0, ease: 'linear' }]
+      const first = await tick(20)
+      expect(out.ramping).toBe(true)
+      expect(first).toBeGreaterThan(49.9)
+      let prev = first
+      // 1.5 x 50 / 15 = 5 s.
+      for (let i = 0; i < 260; i++) {
+        const at = await tick(20)
+        expect(Math.abs(at - prev)).toBeLessThanOrEqual(15 / 50 + 0.03)
+        prev = at
+      }
+      expect(prev).toBeCloseTo(0, 1)
+    })
+
+    it('is followed at max speed while playing', async () => {
+      const { show, out, tick } = await settled(50)
+      out.rampJumps = () => false
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 0, ease: 'linear' }]
+      // The channel's 100 deg/s: 2 degrees in 20 ms.
+      expect(await tick(20)).toBeCloseTo(48, 1)
+      expect(out.ramping).toBe(false)
+    })
+
+    it('leaves small moves, like dragging a slider, to max speed', async () => {
+      const { show, out, tick } = await settled(10)
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 11.5, ease: 'linear' }]
+      expect(await tick(20)).toBeCloseTo(11.5, 1)
+      expect(out.ramping).toBe(false)
+    })
+  })
+
   describe('planRamps', () => {
     it('gives a servo already in place no ramp', () => {
       const show = showWith([0, 10])
