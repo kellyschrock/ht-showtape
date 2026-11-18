@@ -70,6 +70,13 @@ npm run dev                           # browser only, at the printed URL
   free servo and node IDs, so retarget it before playing.
 - **Servos live** sends the show to the servos. It keeps sending while
   paused, so scrubbing or dragging a key moves the real figure.
+- **Servo limits**, on the Channel tab while an adapter is connected,
+  reads the minimum and maximum stored in the channel's servo and compares
+  them with the channel's own, through its trim and invert. **Use servo's
+  limits** copies them to the channel; **Write to servo** stores the
+  channel's in the servo, saves them and resets it (output must be off).
+  **Set min here** and **Set max here** take the servo's present position,
+  for finding an end stop with the servo limp.
 
 ## Poses
 
@@ -116,6 +123,11 @@ limited to its maximum speed. When the servos go live, each servo's present
 position is read first, so the first move eases from where the servo actually
 is. A show file with a missing or malformed limit loads with the safe default
 rather than none.
+
+The channel's limits only hold while this app is driving the servo. The
+servo's own limits hold whatever drives it, the config tool and a crashed
+player included, so the Channel tab warns when they are unset or narrower
+than the channel's, where the figure would stop short of the timeline.
 
 ## Playing a finished show
 
