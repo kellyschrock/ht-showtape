@@ -97,6 +97,23 @@ describe('Player', () => {
     expect(player.state).toBe('idle')
   })
 
+  it('homes and plays without a servo that never answers, sending it nothing', async () => {
+    const show = showWith([0, 20], [1000, 40])
+    show.channels.push({ ...newChannel(1), keys: [{ id: 'k', t: 0, v: 30, ease: 'linear' }] })
+    const { bus, writes } = fakeBus(0)
+    // Servo 2 never answers a position read.
+    vi.mocked(bus.tryRead).mockImplementation(async (to) => (to.servoId === 2 ? null : degreesToPosition(0)))
+    const log: string[] = []
+    const player = new Player(bus, show, { homeSpeed: 60, log: (m) => log.push(m) })
+    const played = player.play()
+    await vi.advanceTimersByTimeAsync(800)
+    expect(player.state).toBe('playing')
+    await vi.advanceTimersByTimeAsync(3000)
+    await played
+    expect(writes.some((w) => w.servoId === 2)).toBe(false)
+    expect(log.some((m) => m.includes('Channel 2') && m.includes('sent nothing'))).toBe(true)
+  })
+
   it('plays every channel even when the show was saved with one soloed', async () => {
     const show = showWith([0, 0])
     show.channels.push({ ...newChannel(1), solo: true })

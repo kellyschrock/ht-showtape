@@ -37,8 +37,10 @@ interface TransportState {
   arming: boolean
   outputError: string | null
   stats: OutputStats | null
-  /** Channels whose servo did not answer when the output was armed. */
+  /** Channels whose servo has not answered since the output was armed. They are sent nothing. */
   silent: readonly string[]
+  /** The servos are still ramping in from where they were found. Play waits for them. */
+  goingLive: boolean
   /** Channel ids whose motor is released for moving by hand. */
   limp: readonly string[]
 
@@ -125,7 +127,7 @@ export const useTransport = create<TransportState>((set, get) => {
     output = null
     if (statsTimer) clearInterval(statsTimer)
     statsTimer = null
-    set({ armed: false, arming: false, stats: null, silent: [], limp: [], outputError: error })
+    set({ armed: false, arming: false, goingLive: false, stats: null, silent: [], limp: [], outputError: error })
   }
 
   function syncLimp(): void {
@@ -171,9 +173,12 @@ export const useTransport = create<TransportState>((set, get) => {
     outputError: null,
     stats: null,
     silent: [],
+    goingLive: false,
     limp: [],
 
     play() {
+      // Nothing plays until the figure has arrived where the show starts.
+      if (get().goingLive) return
       // Playing hands the figure back to the timeline.
       usePoses.getState().setPosing(false)
       useJog.getState().stop()
@@ -221,6 +226,8 @@ export const useTransport = create<TransportState>((set, get) => {
     async arm() {
       const bus = getBus()
       if (!bus || output || get().arming) return
+      // The ramp in heads for where the show is now, so the show holds still for it.
+      get().pause()
       set({ arming: true, outputError: null })
       const next = new ServoOutput(
         bus,
@@ -237,9 +244,16 @@ export const useTransport = create<TransportState>((set, get) => {
       }
       next.onLimpPosition = followHand
       output = next
-      set({ armed: true, arming: false, stats: next.stats, silent: next.silent })
+      set({ armed: true, arming: false, goingLive: next.ramping, stats: next.stats, silent: next.silent })
       statsTimer = setInterval(() => {
-        if (output) set({ stats: output.stats })
+        if (!output) return
+        const silent = output.silent
+        set({
+          stats: output.stats,
+          goingLive: output.ramping,
+          // A servo that answers late drops off the list.
+          ...(silent.join('\n') !== get().silent.join('\n') ? { silent: [...silent] } : {}),
+        })
       }, 250)
     },
 

@@ -26,7 +26,7 @@ export interface PlayerOptions {
   loop?: boolean
   /** Pause between runs when looping, in milliseconds. */
   gapMs?: number
-  /** The fastest homing and resting may move a servo, in degrees per second. */
+  /** The fastest homing and resting may move a servo, in degrees per second. The show's approach speed if not given. */
   homeSpeed?: number
   log?: (message: string) => void
 }
@@ -57,7 +57,7 @@ export class Player {
   private readonly show: Show
   private readonly output: ServoOutput
   private readonly clock: Clock = new InternalClock()
-  private readonly options: Required<PlayerOptions>
+  private readonly options: Required<Omit<PlayerOptions, 'homeSpeed'>>
   private phase: Phase = 'idle'
   private watch: ReturnType<typeof setInterval> | null = null
   private failure: unknown = null
@@ -67,12 +67,15 @@ export class Player {
   runs = 0
 
   constructor(bus: OutputBus, show: Show, options: PlayerOptions = {}) {
-    this.options = { loop: false, gapMs: 0, homeSpeed: 30, log: () => {}, ...options }
+    const { homeSpeed, ...rest } = options
+    this.options = { loop: false, gapMs: 0, log: () => {}, ...rest }
     if (show.channels.some((c) => c.solo)) this.options.log('Solo is set in this show; playing every channel anyway.')
-    this.show = { ...show, channels: show.channels.map((c) => ({ ...c, solo: false })) }
+    // Homing is the output's ramp in, so it runs at the approach speed.
+    const approachSpeed = homeSpeed ?? show.approachSpeed
+    this.show = { ...show, approachSpeed, channels: show.channels.map((c) => ({ ...c, solo: false })) }
 
-    const toStart = gentle(this.show, this.options.homeSpeed)
-    const toRest = gentle(atRest(this.show), this.options.homeSpeed)
+    const toStart = gentle(this.show, approachSpeed)
+    const toRest = gentle(atRest(this.show), approachSpeed)
     this.output = new ServoOutput(
       bus,
       () => (this.phase === 'homing' ? toStart : this.phase === 'resting' ? toRest : this.show),
@@ -96,7 +99,7 @@ export class Player {
     await this.output.arm()
     const unread = this.show.channels.filter((c) => !this.output.positions.has(c.id))
     for (const c of unread) {
-      this.options.log(`Could not read where ${c.name} is (servo ${c.servo.servoId}); it may jump to its first pose.`)
+      this.options.log(`Could not read where ${c.name} is (servo ${c.servo.servoId}). It is sent nothing until it answers, then eased in.`)
     }
     this.options.log('Moving to the first pose')
     await this.arrive()
@@ -115,6 +118,8 @@ export class Player {
     // Stopped while homing: that wait gives way to this one.
     this.settle?.()
     if (this.output.armed) {
+      // A ramp toward the first pose would finish before turning back.
+      this.output.cancelRamps()
       this.phase = 'resting'
       this.options.log('Moving to rest')
       await this.arrive()
@@ -156,7 +161,8 @@ export class Player {
         if (!this.output.armed) return done()
         for (const [id, want] of wanted) {
           const at = this.output.positions.get(id)
-          if (at == null || Math.abs(at - want) > ARRIVED_DEG) return
+          // A servo never read is not being sent anything, so it cannot arrive.
+          if (at != null && Math.abs(at - want) > ARRIVED_DEG) return
         }
         done()
       }

@@ -24,6 +24,7 @@ function OutputControl() {
   const stats = useTransport((s) => s.stats)
   const error = useTransport((s) => s.outputError)
   const silent = useTransport((s) => s.silent)
+  const goingLive = useTransport((s) => s.goingLive)
   const outputHz = useShow((s) => s.show.outputHz)
 
   return (
@@ -43,7 +44,7 @@ function OutputControl() {
       {armed && !error && silent.length > 0 ? (
         <span
           className="ht-tag ht-tag--warn"
-          title="These channels' servos did not answer when the output was armed, so the show is probably being sent to an address nothing is on. Point each one at a scanned servo in the Servos panel."
+          title="These channels' servos have not answered a position read, so they are sent nothing; each is asked again every few seconds and eased in when it answers. Usually the channel points at an address nothing is on: point it at a scanned servo in the Servos panel."
         >
           No reply: {silent.join(', ')}
         </span>
@@ -53,7 +54,9 @@ function OutputControl() {
         className={`ht-btn ${armed ? 'ht-btn--primary st-live' : 'ht-btn--ghost'}`}
         disabled={!armed && (!ready || arming)}
         title={
-          armed
+          goingLive
+            ? 'The servos are easing from where they were to where the show is, at the go-live speed on the Show tab. Play waits until they arrive. Click to stop.'
+            : armed
             ? 'The servos follow the show. Click to stop sending; they hold where they are.'
             : ready
               ? 'Send the show to the servos while it plays or is scrubbed'
@@ -62,7 +65,7 @@ function OutputControl() {
         onClick={() => (armed ? useTransport.getState().disarm() : void useTransport.getState().arm())}
       >
         <span className="st-live__dot" />
-        {arming ? 'Reading servos' : armed ? 'Servos live' : 'Servos off'}
+        {arming ? 'Reading servos' : goingLive ? 'Going live' : armed ? 'Servos live' : 'Servos off'}
       </button>
     </div>
   )
@@ -70,6 +73,7 @@ function OutputControl() {
 
 export function TransportBar() {
   const playing = useTransport((s) => s.playing)
+  const goingLive = useTransport((s) => s.goingLive)
   const loop = useTransport((s) => s.loop)
   const snap = useTransport((s) => s.snap)
   const zoom = useTransport((s) => s.zoom)
@@ -86,7 +90,8 @@ export function TransportBar() {
         <button
           type="button"
           className={`st-tbtn st-tbtn--play${playing ? ' st-tbtn--on' : ''}`}
-          title="Play or pause (Space)"
+          disabled={goingLive}
+          title={goingLive ? 'Waiting for the servos to arrive where the show starts' : 'Play or pause (Space)'}
           onClick={() => t.toggle()}
         >
           {playing ? (
