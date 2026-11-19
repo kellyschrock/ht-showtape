@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { newChannel, newShow, type Show } from './model'
 import {
+  checkProduction,
   newProduction,
   parseProduction,
   productionProblem,
@@ -76,5 +77,45 @@ describe('productionProblem', () => {
     expect(productionProblem([{ name: 'a', show: a }, { name: 'b', show: b }])).toBeNull()
     b.bus = { ...b.bus, speedCode: a.bus.speedCode + 1 }
     expect(productionProblem([{ name: 'a', show: a }, { name: 'b', show: b }])).toMatch(/bitrate/)
+  })
+})
+
+describe('checkProduction', () => {
+  const entry = (name: string, s: Show | null, gapMs = 0) => ({ name, show: s, gapMs })
+
+  it('times the move between shows as the player makes it', () => {
+    const a = show('A', { index: 0, v: 40 })
+    const b = show('B', { index: 0, v: -20 })
+    for (const s of [a, b]) s.source.durationMs = 2000
+    const check = checkProduction([entry('A', a, 1000), entry('B', b)], { loop: false, homeSpeed: 30 })
+    expect(check.problems).toEqual([])
+    expect(check.moves).toHaveLength(1)
+    // 60 degrees at 30 deg/s, eased: 1.5 × 60 / 30 = 3 s.
+    expect(check.moves[0]).toMatchObject({ from: 0, to: 1, degrees: 60, channel: 'Channel 1', ms: 3000 })
+    expect(check.totalMs).toBe(2000 + 1000 + 3000 + 2000)
+  })
+
+  it('adds the move back to the start when it loops', () => {
+    const a = show('A', { index: 0, v: 10 })
+    const b = show('B', { index: 0, v: 20 })
+    const check = checkProduction([entry('A', a), entry('B', b)], { loop: true, homeSpeed: null })
+    expect(check.moves.map((m) => [m.from, m.to])).toEqual([
+      [0, 1],
+      [1, 0],
+    ])
+  })
+
+  it('refuses a show it could not read', () => {
+    const check = checkProduction([{ name: 'gone.showtape', show: null, error: 'File not found', gapMs: 0 }], { loop: false, homeSpeed: null })
+    expect(check.problems).toEqual(['gone.showtape: File not found.'])
+  })
+
+  it('warns of one servo with two names, and of a servo some shows leave out', () => {
+    const a = show('A', { index: 0 }, { index: 1 })
+    const b = show('B', { index: 0 })
+    b.channels[0]!.name = 'Shoulder'
+    const { warnings } = checkProduction([entry('A', a), entry('B', b)], { loop: false, homeSpeed: null })
+    expect(warnings.some((w) => /Node 1, servo 1 has different names: Channel 1 in A; Shoulder in B/.test(w))).toBe(true)
+    expect(warnings.some((w) => /Channel 2 \(node 2, servo 2\) is held at its rest through B/.test(w))).toBe(true)
   })
 })

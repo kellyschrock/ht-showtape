@@ -1,7 +1,7 @@
 /**
  * The privileged surface: ht-servo's serial bridge, unchanged, as
- * window.htservo, plus show file open and save, and the pose library, as
- * window.showtape.
+ * window.htservo, plus show and production files, the pose library and the
+ * live log, as window.showtape.
  *
  * src/types/showtape.d.ts mirrors the second object. Change them together.
  */
@@ -15,6 +15,14 @@ contextBridge.exposeInMainWorld('showtape', {
     save: (request: { text: string; path: string | null; name: string }) => ipcRenderer.invoke('show:save', request),
     askSave: (name: string) => ipcRenderer.invoke('show:ask-save', name),
     takeLaunchFile: () => ipcRenderer.invoke('show:launch-file'),
+    openPath: (path: string) => ipcRenderer.invoke('show:open-path', path),
+  },
+  productions: {
+    open: () => ipcRenderer.invoke('production:open'),
+    save: (request: { production: unknown; path: string | null }) => ipcRenderer.invoke('production:save', request),
+    askSave: (name: string) => ipcRenderer.invoke('production:ask-save', name),
+    addShows: () => ipcRenderer.invoke('production:add-shows'),
+    readShows: (paths: string[]) => ipcRenderer.invoke('production:read-shows', paths),
   },
   poses: {
     load: () => ipcRenderer.invoke('poses:load'),

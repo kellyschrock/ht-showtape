@@ -8,6 +8,19 @@ export interface ShowtapeBridge {
     askSave(name: string): Promise<'save' | 'discard' | 'cancel'>
     /** The show the app was started with, once; null after that or if there was none. */
     takeLaunchFile(): Promise<{ path: string; text: string } | null>
+    /** A show whose path Motion Studio handed out already, as a production's shows are. */
+    openPath(path: string): Promise<{ path: string; text: string }>
+  }
+  productions: {
+    /** A production file, with each show it lists read, at absolute paths, in order. */
+    open(): Promise<OpenedProduction | null>
+    /** Writes the production, its shows' absolute paths made relative to where it is saved. */
+    save(request: { production: unknown; path: string | null }): Promise<{ path: string } | null>
+    askSave(name: string): Promise<'save' | 'discard' | 'cancel'>
+    /** Show files to add, chosen in a dialog. */
+    addShows(): Promise<Array<{ path: string; text: string }> | null>
+    /** Reads again shows already listed. */
+    readShows(paths: string[]): Promise<ListedShow[]>
   }
   poses: {
     /** The pose library file's text, or null when there is none yet. */
@@ -30,6 +43,19 @@ export interface ShowtapeBridge {
     /** A show opened from the file manager while the app was running. Returns an unsubscribe. */
     onOpenFile(fn: (picked: { path: string; text: string }) => void): () => void
   }
+}
+
+/** A show a production lists: its text, or why it could not be read. */
+export interface ListedShow {
+  path: string
+  text: string | null
+  error: string | null
+}
+
+export interface OpenedProduction {
+  path: string
+  text: string
+  shows: ListedShow[]
 }
 
 declare global {
