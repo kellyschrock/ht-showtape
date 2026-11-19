@@ -4,8 +4,17 @@
 
 - **Pose-sequence files.** A `.showtape` file that holds one sequence of
   poses, so a run of moves can be built and kept on its own.
-- **Production shows.** A show assembled from an ordered list of those
-  files, played back to back, in the editor and in `showtape-play`.
+- **Productions.** `showtape-play` plays them (2026-11-19): a production
+  file lists shows and the pause after each, matched across shows by servo.
+  Still to do: making and opening them in the editor, and playing one there.
+- **Generate Installation wizard.** Pick the platform (64-bit Pi, x86-64
+  Linux, later ESP32 or STM32 firmware) and the production, check it
+  (bitrate, servo IDs across shows, servo limits written, the moves between
+  shows), and save a bundle: the player built for that platform with Node
+  and its native modules inside, the shows, the production, `install.sh`
+  (copies to /opt, dialout, systemd unit, optionally a read-only root) and a
+  README. Later: updating from a USB stick, start triggers (GPIO, sensor,
+  show control), a ready-to-flash SD image.
 
 ## Name
 

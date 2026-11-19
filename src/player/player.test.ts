@@ -174,6 +174,92 @@ describe('Player', () => {
     expect(log.some((m) => m.includes('Solo'))).toBe(true)
   })
 
+  describe('a production', () => {
+    function named(name: string, show: ReturnType<typeof showWith>) {
+      show.name = name
+      return show
+    }
+
+    it('plays its shows in order, easing from one to the next, then rests', async () => {
+      const a = named('A', showWith([0, 0], [1000, 40]))
+      const b = named('B', showWith([0, 0], [1000, -20]))
+      for (const s of [a, b]) s.channels[0]!.maxSpeed = 0
+      const { bus, writes } = fakeBus(0)
+      const log: string[] = []
+      const player = new Player(bus, [{ show: a, gapMs: 200 }, { show: b }], { homeSpeed: 30, log: (m) => log.push(m) })
+      const played = player.play()
+      await vi.advanceTimersByTimeAsync(1100)
+      expect(player.showIndex).toBe(0)
+      // A ends at 40, B starts at 0: held for the gap, then eased there.
+      await vi.advanceTimersByTimeAsync(300)
+      expect(player.state).toBe('homing')
+      expect(player.showIndex).toBe(1)
+      const before = writes.length
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(biggestStep(writes.slice(before))).toBeLessThanOrEqual(30 / 50 + 0.05)
+      await vi.advanceTimersByTimeAsync(5000)
+      await played
+      expect(player.state).toBe('idle')
+      expect(player.runs).toBe(2)
+      expect(writes.some((w) => w.degrees <= -19)).toBe(true)
+      expect(writes.at(-1)!.degrees).toBeCloseTo(0, 1)
+      expect(log).toEqual(expect.arrayContaining(['Playing 1/2: A', 'Moving to B', 'Playing 2/2: B', 'Production ended']))
+    })
+
+    it('holds a servo at rest through a show that leaves it out', async () => {
+      const a = named('A', showWith([0, 10], [500, 10]))
+      const b = named('B', showWith([0, 10], [500, 10]))
+      b.channels.push({ ...newChannel(1), rest: 5, keys: [{ id: 'k', t: 0, v: 30, ease: 'linear' }] })
+      const { bus, writes } = fakeBus(5)
+      const player = new Player(bus, [{ show: a }, { show: b }], { homeSpeed: 60 })
+      const played = player.play()
+      // Servo 2 is read and kept at its rest of 5 while A plays.
+      await vi.advanceTimersByTimeAsync(400)
+      expect(player.showIndex).toBe(0)
+      const during = writes.filter((w) => w.servoId === 2)
+      expect(during.length).toBeGreaterThan(0)
+      for (const w of during) expect(w.degrees).toBeCloseTo(5, 1)
+      await vi.advanceTimersByTimeAsync(5000)
+      await played
+      expect(writes.some((w) => w.servoId === 2 && w.degrees >= 29)).toBe(true)
+    })
+
+    it('goes round again from the first show when it loops', async () => {
+      const a = named('A', showWith([0, 0], [300, 0]))
+      const b = named('B', showWith([0, 0], [300, 0]))
+      const { bus } = fakeBus(0)
+      const player = new Player(bus, [{ show: a }, { show: b }], { loop: true })
+      const played = player.play()
+      // Each show runs its full second.
+      await vi.advanceTimersByTimeAsync(2500)
+      expect(player.rounds).toBeGreaterThanOrEqual(2)
+      expect(player.runs).toBeGreaterThanOrEqual(3)
+      const stopped = player.stop()
+      await vi.advanceTimersByTimeAsync(1000)
+      await stopped
+      await played
+    })
+
+    it('keeps a stalled servo held into the next show', async () => {
+      const a = named('A', showWith([0, 0], [500, 40], [1000, 40]))
+      const b = named('B', showWith([0, 40], [1000, 0]))
+      const { bus, writes } = fakeBus(0)
+      const answer = vi.mocked(bus.tryRead).getMockImplementation()!
+      vi.mocked(bus.tryRead).mockImplementation(async (to, addr, options) => {
+        const at = await answer(to, addr, options)
+        return at == null ? null : degreesToPosition(Math.min(positionDegrees(at), 25))
+      })
+      const player = new Player(bus, [{ show: a }, { show: b }], { homeSpeed: 60 })
+      const played = player.play()
+      await vi.advanceTimersByTimeAsync(1100)
+      const since = writes.length
+      await vi.advanceTimersByTimeAsync(4000)
+      await played
+      expect(player.runs).toBe(2)
+      for (const w of writes.slice(since)) expect(w.degrees).toBeCloseTo(25, 0)
+    })
+  })
+
   it('fails when the bus does', async () => {
     const show = showWith([0, 0])
     const { bus } = fakeBus(0)

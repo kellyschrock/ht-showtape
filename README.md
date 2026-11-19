@@ -205,6 +205,42 @@ npm install serialport@13 koffi@3.3.2
 
 `player/showtape-play.service` is a systemd unit to start it at boot.
 
+### Productions
+
+Several shows play one after another, each easing from the end of the last
+to its own start at the go-live speed:
+
+```bash
+node dist-player/showtape-play.cjs intro.showtape wave.showtape --loop --gap 5
+node dist-player/showtape-play.cjs lobby.production
+node dist-player/showtape-play.cjs lobby.production --once   # once through, to try it
+```
+
+A production file lists the shows, with paths relative to it, the pause
+after each in milliseconds, whether to loop, and optionally the home speed
+(null for each show's go-live speed):
+
+```json
+{
+  "format": "hitec-showtape-production",
+  "version": 1,
+  "name": "Lobby",
+  "entries": [
+    { "file": "intro.showtape", "gapMs": 2000 },
+    { "file": "wave.showtape", "gapMs": 10000 }
+  ],
+  "loop": true,
+  "homeSpeed": null
+}
+```
+
+`--gap` and `--home-speed` override the file's. Shows are matched by the
+servo each channel drives (its node and servo ID), not by channel name, so
+one servo is one joint across the whole production. A servo a show leaves
+out is held at its rest while that show plays, and one that stalls stays
+held into the shows after. Every show must use the same bitrate, since one
+adapter runs one bitrate.
+
 ## Installing on Linux
 
 ```bash
