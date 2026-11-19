@@ -793,6 +793,73 @@
 }
 
 /* --------------------------------------------------------------------------
+   Production panel
+   -------------------------------------------------------------------------- */
+
+.st-prodlist {
+  display: grid;
+  gap: var(--ht-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-prodlist__item {
+  display: grid;
+  gap: var(--ht-space-1);
+  padding: var(--ht-space-1) var(--ht-space-2);
+  border: 1px solid var(--ht-line);
+  border-radius: var(--ht-radius-sm);
+}
+.st-prodlist__item--open {
+  border-color: var(--ht-gold);
+  background: color-mix(in srgb, var(--ht-gold) 10%, transparent);
+}
+.st-prodlist__head,
+.st-prodlist__controls,
+.st-prodlist__gap {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+}
+.st-prodlist__num {
+  color: var(--ht-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.st-prodlist__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-prodlist__meta {
+  color: var(--ht-ink-3);
+  font-size: var(--ht-size-xs);
+  white-space: nowrap;
+}
+.st-prodlist__gap .st-num input {
+  width: 5em;
+}
+.st-prodmoves {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 var(--ht-space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--ht-size-sm);
+}
+.st-prodmoves li {
+  display: grid;
+  grid-template-columns: 3.5em 1fr auto;
+  gap: var(--ht-space-2);
+}
+.st-prodmoves li > :last-child {
+  color: var(--ht-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
    Poses panel
    -------------------------------------------------------------------------- */
 

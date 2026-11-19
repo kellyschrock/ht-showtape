@@ -6,7 +6,9 @@
   poses, so a run of moves can be built and kept on its own.
 - **Productions.** `showtape-play` plays them (2026-11-19): a production
   file lists shows and the pause after each, matched across shows by servo.
-  Still to do: making and opening them in the editor, and playing one there.
+  The editor makes, opens and checks them on the Production tab. Still to
+  do: playing one in the editor, and opening a `.production` from the file
+  manager.
 - **Generate Installation wizard.** Pick the platform (64-bit Pi, x86-64
   Linux, later ESP32 or STM32 firmware) and the production, check it
   (bitrate, servo IDs across shows, servo limits written, the moves between

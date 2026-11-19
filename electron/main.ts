@@ -50,6 +50,7 @@ const links = new SerialLinkHost()
 
 // Shows are saved as .showtape. Older ones end .showtape.json, and still open.
 const SHOW_FILTERS = [{ name: 'Motion Studio show', extensions: ['showtape', 'json'] }]
+const PRODUCTION_FILTERS = [{ name: 'Motion Studio production', extensions: ['production', 'json'] }]
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -169,12 +170,13 @@ function closeWindow(): void {
 
 type SaveChoice = 'save' | 'discard' | 'cancel'
 
-async function askSave(name: string): Promise<SaveChoice> {
+/** `what` is what has changes, as the message should name it: “My show”, or “My show” and “Lobby”. */
+async function askSave(what: string): Promise<SaveChoice> {
   if (!mainWindow) return 'discard'
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'warning',
     title: 'Unsaved changes',
-    message: `Save changes to “${name || 'Untitled show'}”?`,
+    message: `Save changes to ${what}?`,
     detail: "Your changes are lost if you don't save them.",
     buttons: ['Save', "Don't save", 'Cancel'],
     defaultId: 0,
@@ -275,46 +277,81 @@ function zenityFile(args: string[]): Promise<string | null | undefined> {
 }
 
 const ZENITY_FILTER = '--file-filter=Motion Studio show | *.showtape *.showtape.json *.json'
+const ZENITY_PRODUCTION_FILTER = '--file-filter=Motion Studio production | *.production *.production.json *.json'
 
 /** One file dialog at a time: zenity does not stop clicks reaching the editor. */
 let choosing = false
 
-async function chooseFile(kind: 'open' | 'save', defaultPath: string): Promise<string | null> {
+type FileKind = 'show' | 'production'
+
+async function chooseFile(kind: 'open' | 'save', defaultPath: string, what: FileKind = 'show'): Promise<string | null> {
+  if (kind === 'open') return (await chooseFiles(defaultPath, what, false))?.[0] ?? null
   if (!mainWindow || choosing) return null
   choosing = true
   try {
-    const zenityArgs =
-      kind === 'open'
-        ? ['--title=Open show', `--filename=${defaultPath}${path.sep}`, ZENITY_FILTER]
-        : [
-            '--title=Save show',
-            '--save',
-            '--confirm-overwrite',
-            `--filename=${defaultPath}`,
-            ZENITY_FILTER,
-          ]
-    const picked = await zenityFile(zenityArgs)
+    const picked = await zenityFile([
+      `--title=Save ${what}`,
+      '--save',
+      '--confirm-overwrite',
+      `--filename=${defaultPath}`,
+      what === 'show' ? ZENITY_FILTER : ZENITY_PRODUCTION_FILTER,
+    ])
     if (picked !== undefined) return picked
-
-    if (kind === 'open') {
-      const result = await dialog.showOpenDialog(mainWindow, {
-        defaultPath,
-        properties: ['openFile'],
-        filters: SHOW_FILTERS,
-      })
-      return result.canceled ? null : (result.filePaths[0] ?? null)
-    }
-    const result = await dialog.showSaveDialog(mainWindow, { defaultPath, filters: SHOW_FILTERS })
+    const result = await dialog.showSaveDialog(mainWindow, { defaultPath, filters: what === 'show' ? SHOW_FILTERS : PRODUCTION_FILTERS })
     return result.canceled ? null : (result.filePath ?? null)
   } finally {
     choosing = false
   }
 }
 
+/** Files to open, one or, with `multiple`, several. Null when cancelled. */
+async function chooseFiles(dir: string, what: FileKind, multiple: boolean): Promise<string[] | null> {
+  if (!mainWindow || choosing) return null
+  choosing = true
+  try {
+    const title = multiple ? `Add ${what}s` : `Open ${what}`
+    const filter = what === 'show' ? ZENITY_FILTER : ZENITY_PRODUCTION_FILTER
+    // A newline cannot be in a file name, so it splits the list safely.
+    const args = [`--title=${title}`, `--filename=${dir}${path.sep}`, filter, ...(multiple ? ['--multiple', '--separator=\n'] : [])]
+    const picked = await zenityFile(args)
+    if (picked !== undefined) return picked == null ? null : picked.split('\n').filter(Boolean)
+    const result = await dialog.showOpenDialog(mainWindow, {
+      defaultPath: dir,
+      properties: multiple ? ['openFile', 'multiSelections'] : ['openFile'],
+      filters: what === 'show' ? SHOW_FILTERS : PRODUCTION_FILTERS,
+    })
+    return result.canceled ? null : result.filePaths
+  } finally {
+    choosing = false
+  }
+}
+
+/**
+ * Every path handed to the renderer, from a dialog, the command line or a
+ * production it opened. It may read or write these again, and no others.
+ */
+const handedOut = new Set<string>()
+
+function handOut(file: string): string {
+  handedOut.add(file)
+  return file
+}
+
 async function readShow(file: string): Promise<{ path: string; text: string }> {
   const text = await readFile(file, 'utf8')
   rememberShowDir(file)
-  return { path: file, text }
+  return { path: handOut(file), text }
+}
+
+/** A show a production lists, or why it could not be read. */
+async function readListed(file: string): Promise<{ path: string; text: string | null; error: string | null }> {
+  handOut(file)
+  try {
+    return { path: file, text: await readFile(file, 'utf8'), error: null }
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    return { path: file, text: null, error: code === 'ENOENT' ? 'File not found' : String(error) }
+  }
 }
 
 /**
@@ -324,7 +361,7 @@ async function readShow(file: string): Promise<{ path: string; text: string }> {
  */
 function showFromArgs(argv: readonly string[], cwd: string): string | null {
   const file = argv.slice(app.isPackaged ? 1 : 2).find((a) => !a.startsWith('-') && /\.(showtape|json)$/i.test(a))
-  return file ? path.resolve(cwd, file) : null
+  return file ? handOut(path.resolve(cwd, file)) : null
 }
 
 /** The show the app was started with, until the renderer takes it. */
@@ -343,9 +380,15 @@ ipcMain.handle('show:launch-file', () => {
   return file ? readShow(file) : null
 })
 
+ipcMain.handle('show:open-path', (_event, file: string) => {
+  if (!handedOut.has(file)) throw new Error('That show was not opened through Motion Studio.')
+  return readShow(file)
+})
+
 ipcMain.handle(
   'show:save',
   async (_event, request: { text: string; path: string | null; name: string }) => {
+    if (request.path != null && !handedOut.has(request.path)) throw new Error('That show was not opened through Motion Studio.')
     const file =
       request.path ??
       (await chooseFile(
@@ -355,7 +398,62 @@ ipcMain.handle(
     if (!file) return null
     await writeFile(file, request.text, 'utf8')
     rememberShowDir(file)
-    return { path: file }
+    return { path: handOut(file) }
+  },
+)
+
+// Productions. On disk each show's path is relative to the production
+// file, so a folder of them can be moved, or copied to the figure, whole.
+// The renderer only ever sees absolute paths.
+
+interface ProductionOnDisk {
+  entries?: Array<{ file?: unknown }>
+}
+
+async function readProduction(file: string) {
+  const text = await readFile(file, 'utf8')
+  rememberShowDir(file)
+  let listed: string[] = []
+  try {
+    const raw = JSON.parse(text) as ProductionOnDisk
+    listed = Array.isArray(raw.entries) ? raw.entries.map((e) => (typeof e?.file === 'string' ? e.file : '')) : []
+  } catch {
+    // Not JSON: the renderer says so when it parses the text.
+  }
+  const base = path.dirname(file)
+  const shows = await Promise.all(listed.map((f) => (f ? readListed(path.resolve(base, f)) : Promise.resolve({ path: '', text: null, error: 'No file named' }))))
+  return { path: handOut(file), text, shows }
+}
+
+ipcMain.handle('production:open', async () => {
+  const file = await chooseFile('open', lastShowDir(), 'production')
+  return file ? readProduction(file) : null
+})
+
+ipcMain.handle('production:add-shows', async () => {
+  const files = await chooseFiles(lastShowDir(), 'show', true)
+  return files ? Promise.all(files.map(readShow)) : null
+})
+
+ipcMain.handle('production:read-shows', (_event, files: string[]) =>
+  Promise.all(files.filter((f) => handedOut.has(f)).map(readListed)),
+)
+
+ipcMain.handle(
+  'production:save',
+  async (_event, request: { production: { name?: string; entries: Array<{ file: string }> }; path: string | null }) => {
+    if (request.path != null && !handedOut.has(request.path)) throw new Error('That production was not opened through Motion Studio.')
+    const file =
+      request.path ??
+      (await chooseFile('save', path.join(lastShowDir(), `${request.production.name || 'Untitled production'}.production`), 'production'))
+    if (!file) return null
+    const base = path.dirname(file)
+    // Forward slashes, so the file reads the same on the Pi it is copied to.
+    const relative = (f: string) => path.relative(base, f).split(path.sep).join('/')
+    const onDisk = { ...request.production, entries: request.production.entries.map((e) => ({ ...e, file: relative(e.file) })) }
+    await writeFile(file, JSON.stringify(onDisk, null, 2) + '\n', 'utf8')
+    rememberShowDir(file)
+    return { path: handOut(file) }
   },
 )
 
@@ -425,7 +523,8 @@ ipcMain.on('log:append', (_event, text: string) => {
   }
 })
 
-ipcMain.handle('show:ask-save', (_event, name: string) => askSave(String(name)))
+ipcMain.handle('show:ask-save', (_event, name: string) => askSave(`“${String(name) || 'Untitled show'}”`))
+ipcMain.handle('production:ask-save', (_event, name: string) => askSave(`“${String(name) || 'Untitled production'}”`))
 ipcMain.on('show:dirty', (_event, dirty: boolean, name: string) => {
   showDirty = dirty === true
   showName = String(name)

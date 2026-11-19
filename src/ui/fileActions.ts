@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useProduction } from '../stores/production'
 import { useShow } from '../stores/show'
 import { useTransport } from '../stores/transport'
 
@@ -30,6 +31,20 @@ export async function openFile(): Promise<void> {
   if (await show.open()) resetTransport()
 }
 
+/** Opens one of a production's shows in the editor, asking about unsaved changes first. */
+export async function openShowAt(path: string): Promise<void> {
+  const bridge = window.showtape
+  const show = useShow.getState()
+  if (!bridge || !(await show.confirmDiscard())) return
+  try {
+    const picked = await bridge.files.openPath(path)
+    show.load(picked.text, picked.path)
+    if (useShow.getState().error == null) resetTransport()
+  } catch (error) {
+    useShow.setState({ error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
 /** Opens a show the desktop handed over, asking about unsaved changes first. */
 async function openGiven(picked: { path: string; text: string }): Promise<void> {
   const show = useShow.getState()
@@ -59,21 +74,27 @@ export function useUnsavedGuard(): void {
     let last = ''
     const report = () => {
       const { dirty, show } = useShow.getState()
-      const key = `${dirty}:${show.name}`
+      const production = useProduction.getState()
+      // Named as the close dialog asks about them: “My show” and “Lobby”.
+      const what = [
+        ...(dirty ? [`“${show.name || 'Untitled show'}”`] : []),
+        ...(production.dirty ? [`“${production.production.name || 'Untitled production'}”`] : []),
+      ].join(' and ')
+      const key = `${what}`
       if (key === last) return
       last = key
-      bridge?.window.setDirty(dirty, show.name)
+      bridge?.window.setDirty(what !== '', what)
     }
     report()
     const unsubscribe = useShow.subscribe(report)
+    const unsubscribeProduction = useProduction.subscribe(report)
 
     const offSaveAndClose = bridge?.window.onSaveAndClose(() => {
-      void useShow
-        .getState()
-        .save()
-        .then(() => {
-          if (!useShow.getState().dirty) bridge.window.close()
-        })
+      void (async () => {
+        if (useShow.getState().dirty) await useShow.getState().save()
+        if (useProduction.getState().dirty) await useProduction.getState().save()
+        if (!useShow.getState().dirty && !useProduction.getState().dirty) bridge.window.close()
+      })()
     })
 
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -82,6 +103,7 @@ export function useUnsavedGuard(): void {
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => {
       unsubscribe()
+      unsubscribeProduction()
       offSaveAndClose?.()
       window.removeEventListener('beforeunload', onBeforeUnload)
     }

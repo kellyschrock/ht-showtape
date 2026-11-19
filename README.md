@@ -208,7 +208,18 @@ npm install serialport@13 koffi@3.3.2
 ### Productions
 
 Several shows play one after another, each easing from the end of the last
-to its own start at the go-live speed:
+to its own start at the go-live speed.
+
+The **Production** tab in Motion Studio makes them: add shows (**Add this
+show** for the one open, or **Add shows…**), order them, set the gap after
+each, loop and home speed, and save a `.production` file. **Edit** opens a
+show in the editor; saving it there updates the production. Its **Check**
+section shows what the player will make of it before it reaches the figure:
+shows that cannot be read or run at different bitrates, a servo named
+differently in two shows or left out of some, and the biggest move between
+each show and the next, with how long it takes.
+
+The player takes the file, or a list of shows:
 
 ```bash
 node dist-player/showtape-play.cjs intro.showtape wave.showtape --loop --gap 5

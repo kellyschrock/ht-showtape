@@ -9,15 +9,17 @@ import { Field, NumberField, Section } from './fields'
 import { ChannelName } from './ChannelName'
 import { MonitorPanel } from './MonitorPanel'
 import { PosesPanel } from './PosesPanel'
+import { ProductionPanel } from './ProductionPanel'
 import { ServosPanel } from './ServosPanel'
 import { ServoLimitsSection } from './ServoLimits'
 
-export type InspectorTab = 'selection' | 'poses' | 'show' | 'servos' | 'monitor'
+export type InspectorTab = 'selection' | 'poses' | 'show' | 'production' | 'servos' | 'monitor'
 
 const TABS: ReadonlyArray<{ id: InspectorTab; label: string; hint: string }> = [
   { id: 'selection', label: 'Channel', hint: 'The selected channel, key or cue' },
   { id: 'poses', label: 'Poses', hint: 'Named positions for the figure, to place on the timeline' },
   { id: 'show', label: 'Show', hint: 'Length, frame rate, tempo, and the bus settings for the whole show' },
+  { id: 'production', label: 'Production', hint: 'Shows to play one after another on the figure, with showtape-play' },
   { id: 'servos', label: 'Servos', hint: 'Connect the adapter and find servos' },
   { id: 'monitor', label: 'Monitor', hint: 'A simulated servo per channel, to watch without hardware' },
 ]
@@ -58,6 +60,8 @@ export function Inspector({ tab, onTab }: { tab: InspectorTab; onTab(tab: Inspec
           <PosesPanel />
         ) : tab === 'show' ? (
           <ShowPanel />
+        ) : tab === 'production' ? (
+          <ProductionPanel />
         ) : tab === 'servos' ? (
           <ServosPanel />
         ) : (
