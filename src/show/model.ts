@@ -275,7 +275,7 @@ function pick<T extends string | number>(value: unknown, allowed: readonly T[], 
 export function parseShow(json: unknown): Show {
   if (typeof json !== 'object' || json === null) throw new ShowFormatError('This is not a show file.')
   const o = json as Record<string, unknown>
-  if (o.format !== SHOW_FORMAT) throw new ShowFormatError('This is not a Showtape file.')
+  if (o.format !== SHOW_FORMAT) throw new ShowFormatError('This is not a Motion Studio show file.')
   if (num(o.version, 0) > SHOW_VERSION) {
     throw new ShowFormatError(`This show was saved by a newer version (format ${String(o.version)}).`)
   }

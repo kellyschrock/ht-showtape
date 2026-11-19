@@ -9,11 +9,8 @@
 
 ## Name
 
-- **Consider renaming to "Hitec Motion Studio".** It is a Hitec project,
-  so the Hitec name fits; confirm with Hitec before using it. The app
-  name, window title, icon and menu entry are easy. The settings folder
-  (`~/.config/Showtape`) holds `poses.json`, so a rename needs a one-time
-  migration or the pose library comes up empty. Keep the `.showtape`
-  extension and `showtape-play`, which existing shows, the Pi's systemd
-  unit and the file association rely on. A new .deb name or `/opt` path
-  means uninstalling the old package first.
+- **Renamed to Motion Studio** (2026-11-19). Shows stay `.showtape`, and
+  `showtape-play` keeps its name. "Hitec Motion Studio" in full is still
+  open, for Hitec to confirm. Remaining old names are internal: the
+  `hitec-showtape` format IDs inside show and pose files (changing them
+  would break every saved show), `window.showtape`, and the repository.

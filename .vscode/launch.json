@@ -1,11 +1,11 @@
 {
-  // Run and debug Showtape from VS Code. Each runs the same dev loop as
+  // Run and debug Motion Studio from VS Code. Each runs the same dev loop as
   // `npm run dev:electron`: Vite serves the editor with hot reload, and the
   // main process and preload are rebuilt from electron/.
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Showtape",
+      "name": "Motion Studio",
       "type": "node",
       "request": "launch",
       "cwd": "${workspaceFolder}",
@@ -14,7 +14,7 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "Showtape (simulator)",
+      "name": "Motion Studio (simulator)",
       "type": "node",
       "request": "launch",
       "cwd": "${workspaceFolder}",
@@ -25,8 +25,8 @@
     },
     {
       // Opens the inspector ports the two attach configurations below use.
-      // Run "Debug Showtape" rather than this on its own.
-      "name": "Showtape (debug ports)",
+      // Run "Debug Motion Studio" rather than this on its own.
+      "name": "Motion Studio (debug ports)",
       "type": "node",
       "request": "launch",
       "cwd": "${workspaceFolder}",
@@ -70,8 +70,8 @@
   ],
   "compounds": [
     {
-      "name": "Debug Showtape",
-      "configurations": ["Showtape (debug ports)", "Attach to main process", "Attach to editor"],
+      "name": "Debug Motion Studio",
+      "configurations": ["Motion Studio (debug ports)", "Attach to main process", "Attach to editor"],
       "stopAll": true
     }
   ]

@@ -34,7 +34,7 @@ export function TopBar({ onOpenServos }: { onOpenServos(): void }) {
   }, [refreshPorts])
 
   useEffect(() => {
-    document.title = `${dirty ? '• ' : ''}${name} — Showtape`
+    document.title = `${dirty ? '• ' : ''}${name} — Motion Studio`
   }, [name, dirty])
 
   const [word, tone] = LINK_WORDS[linkState]
@@ -43,7 +43,7 @@ export function TopBar({ onOpenServos }: { onOpenServos(): void }) {
     <header className="ht-appbar st-appbar">
       <div className="ht-appbar__band">
         <img className="ht-appbar__logo" src={BRAND.iconPath} alt="" />
-        <span className="ht-appbar__title">Showtape</span>
+        <span className="ht-appbar__title">Motion Studio</span>
         <input
           className="st-showname"
           value={name}

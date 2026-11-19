@@ -1,5 +1,5 @@
 {
-  "name": "hitec-showtape",
+  "name": "hitec-motion-studio",
   "version": "0.1.0",
   "private": true,
   "description": "Show editor that moves Hitec CAN servos in time with a timeline",
@@ -46,8 +46,8 @@
     "zustand": "^5.0.16"
   },
   "build": {
-    "appId": "com.hitec.showtape",
-    "productName": "Showtape",
+    "appId": "com.hitec.motionstudio",
+    "productName": "Motion Studio",
     "npmRebuild": false,
     "files": [
       "dist-electron/*.cjs",
@@ -63,8 +63,8 @@
     "fileAssociations": [
       {
         "ext": "showtape",
-        "name": "Showtape show",
-        "description": "Showtape show",
+        "name": "Motion Studio show",
+        "description": "Motion Studio show",
         "mimeType": "application/x-showtape",
         "role": "Editor"
       }
@@ -73,11 +73,11 @@
       "target": [
         "deb"
       ],
-      "executableName": "showtape",
+      "executableName": "motion-studio",
       "icon": "build/icon.png",
       "category": "Development",
       "synopsis": "Timeline editor for Hitec CAN servo shows",
-      "artifactName": "showtape_${version}_${arch}.${ext}"
+      "artifactName": "motion-studio_${version}_${arch}.${ext}"
     },
     "deb": {
       "recommends": [

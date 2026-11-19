@@ -22,7 +22,7 @@ interface MonitorState {
 /** Gives the empty window this page's look: theme, stylesheets and a root to render into. */
 function prepare(popup: Window): void {
   const doc = popup.document
-  doc.title = 'Monitor — Showtape'
+  doc.title = 'Monitor — Motion Studio'
   for (const attr of Array.from(document.documentElement.attributes)) {
     doc.documentElement.setAttribute(attr.name, attr.value)
   }

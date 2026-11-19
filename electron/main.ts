@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, screen, type Rectangle } from 'electron'
 import { spawn } from 'node:child_process'
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { SerialLinkHost } from '../ht-servo/electron/serial-link'
@@ -18,11 +18,38 @@ const DEV_SERVER = process.env.VITE_DEV_SERVER_URL
  */
 const ICON = path.join(dirname, '..', 'build', 'window-icon.png')
 
+/**
+ * The app was called Showtape. Its settings folder was named after it
+ * (~/.config/Showtape installed, ~/.config/hitec-showtape from source), so
+ * the first run under the new name brings over the pose library, settings
+ * and live logs, or the library would come up empty. The old folder is left
+ * as it was.
+ */
+function migrateFromShowtape(): void {
+  const now = app.getPath('userData')
+  if (existsSync(path.join(now, 'poses.json')) || existsSync(path.join(now, 'settings.json'))) return
+  const appData = app.getPath('appData')
+  const before = (app.isPackaged ? ['Showtape', 'hitec-showtape'] : ['hitec-showtape', 'Showtape']).map((d) => path.join(appData, d))
+  const from = before.find((d) => existsSync(path.join(d, 'poses.json')) || existsSync(path.join(d, 'settings.json')))
+  if (!from) return
+  try {
+    mkdirSync(now, { recursive: true })
+    for (const name of ['poses.json', 'settings.json', 'logs']) {
+      const source = path.join(from, name)
+      if (existsSync(source)) cpSync(source, path.join(now, name), { recursive: true })
+    }
+    console.log(`Brought the pose library and settings over from ${from}`)
+  } catch (error) {
+    console.error(`Could not bring settings over from ${from}:`, error)
+  }
+}
+migrateFromShowtape()
+
 let mainWindow: BrowserWindow | null = null
 const links = new SerialLinkHost()
 
 // Shows are saved as .showtape. Older ones end .showtape.json, and still open.
-const SHOW_FILTERS = [{ name: 'Showtape', extensions: ['showtape', 'json'] }]
+const SHOW_FILTERS = [{ name: 'Motion Studio show', extensions: ['showtape', 'json'] }]
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -34,7 +61,7 @@ function createWindow(): void {
     // not flash white.
     show: false,
     backgroundColor: '#131417',
-    title: 'Showtape',
+    title: 'Motion Studio',
     icon: ICON,
     webPreferences: {
       preload: path.join(dirname, 'preload.cjs'),
@@ -110,7 +137,7 @@ function allowMonitorWindow(parent: BrowserWindow): void {
         ...monitorBounds(),
         minWidth: 320,
         minHeight: 240,
-        title: 'Monitor — Showtape',
+        title: 'Monitor — Motion Studio',
         icon: ICON,
         backgroundColor: '#131417',
         autoHideMenuBar: true,
@@ -247,7 +274,7 @@ function zenityFile(args: string[]): Promise<string | null | undefined> {
   })
 }
 
-const ZENITY_FILTER = '--file-filter=Showtape | *.showtape *.showtape.json *.json'
+const ZENITY_FILTER = '--file-filter=Motion Studio show | *.showtape *.showtape.json *.json'
 
 /** One file dialog at a time: zenity does not stop clicks reaching the editor. */
 let choosing = false
@@ -292,7 +319,7 @@ async function readShow(file: string): Promise<{ path: string; text: string }> {
 
 /**
  * A show named on the command line: a file double-clicked in the file
- * manager, or `showtape show.showtape`. In development the arguments
+ * manager, or `motion-studio show.showtape`. In development the arguments
  * start after `electron .`.
  */
 function showFromArgs(argv: readonly string[], cwd: string): string | null {
