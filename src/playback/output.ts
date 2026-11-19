@@ -247,6 +247,29 @@ export class ServoOutput {
     this.ramps.clear()
   }
 
+  /**
+   * Ramps every servo that is more than a small step from where the show
+   * has it now, as a jump while paused is. For just before playing, when a
+   * held pose or the Move slider has let go and the figure is elsewhere.
+   * True if any servo has a ramp to finish, new or already under way.
+   */
+  easeToShow(): boolean {
+    const show = this.getShow()
+    const t = this.getTime()
+    const at = this.wallClock()
+    const planned = plan(show, t, this.lastDegrees, 0).filter((w) => !this.limp.has(w.channelId) && this.lastDegrees.has(w.channelId))
+    const off: Channel[] = []
+    for (const w of planned) {
+      this.lastWant.set(w.channelId, w.want)
+      if (this.ramps.has(w.channelId)) continue
+      if (Math.abs(w.want - this.lastDegrees.get(w.channelId)!) <= JUMP_DEG) continue
+      const channel = show.channels.find((c) => c.id === w.channelId)
+      if (channel) off.push(channel)
+    }
+    for (const [id, ramp] of planRamps(show, off, t, this.lastDegrees, at)) this.ramps.set(id, ramp)
+    return this.ramping
+  }
+
   disarm(): void {
     if (this.timer) clearInterval(this.timer)
     this.timer = null

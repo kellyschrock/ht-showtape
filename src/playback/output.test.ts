@@ -244,6 +244,30 @@ describe('ServoOutput', () => {
       expect(await tick(20)).toBeCloseTo(11.5, 1)
       expect(out.ramping).toBe(false)
     })
+
+    it('is ramped to before playing, when play lets go of a pose', async () => {
+      const { show, out, tick } = await settled(50)
+      // Play drops the hold and is pressed in the same moment, so the
+      // playing guard is already up when the target jumps.
+      out.rampJumps = () => false
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 0, ease: 'linear' }]
+      expect(out.easeToShow()).toBe(true)
+      const first = await tick(20)
+      expect(first).toBeGreaterThan(49.9)
+      let prev = first
+      for (let i = 0; i < 260; i++) {
+        const at = await tick(20)
+        expect(Math.abs(at - prev)).toBeLessThanOrEqual(15 / 50 + 0.03)
+        prev = at
+      }
+      expect(out.ramping).toBe(false)
+      expect(prev).toBeCloseTo(0, 1)
+    })
+
+    it('has nothing to ease when the figure is on the timeline', async () => {
+      const { out } = await settled(50)
+      expect(out.easeToShow()).toBe(false)
+    })
   })
 
   describe('planRamps', () => {
