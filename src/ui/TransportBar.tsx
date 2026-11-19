@@ -25,6 +25,7 @@ function OutputControl() {
   const error = useTransport((s) => s.outputError)
   const silent = useTransport((s) => s.silent)
   const goingLive = useTransport((s) => s.goingLive)
+  const stalled = useTransport((s) => s.stalled)
   const outputHz = useShow((s) => s.show.outputHz)
 
   return (
@@ -49,6 +50,20 @@ function OutputControl() {
           No reply: {silent.join(', ')}
         </span>
       ) : null}
+      {armed
+        ? stalled.map((c) => (
+            <span
+              key={c.id}
+              className="ht-tag ht-tag--bad st-stalled"
+              title={`${c.name}'s servo stayed short of where it was sent, as it does when something is in the way, or against its own stored limit. It is held where it stopped and sent nothing else, so it does not keep pushing. Clear what is in the way, then Resume to ease it back to the show.`}
+            >
+              Stalled: {c.name}
+              <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" onClick={() => useTransport.getState().resume(c.id)}>
+                Resume
+              </button>
+            </span>
+          ))
+        : null}
       <button
         type="button"
         className={`ht-btn ${armed ? 'ht-btn--primary st-live' : 'ht-btn--ghost'}`}

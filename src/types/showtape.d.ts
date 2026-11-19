@@ -15,6 +15,12 @@ export interface ShowtapeBridge {
     /** Replaces the pose library file. Written as it arrives, so a save just before closing still lands. */
     save(text: string): void
   }
+  logs: {
+    /** Starts a new live log file, beginning with `header`. */
+    begin(header: string): void
+    /** Adds text, whole lines, to the live log. */
+    append(text: string): void
+  }
   window: {
     /** Tells the main process whether closing the window would lose changes. */
     setDirty(dirty: boolean, name: string): void

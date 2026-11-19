@@ -6,6 +6,7 @@
  * eases the figure to rest before exiting; a second one exits at once.
  */
 
+import { appendFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { Bus } from '../ht-servo/src/services/bus'
@@ -27,6 +28,7 @@ Options:
   --simulator           Play to ht-servo's simulated adapter instead of hardware
   --list-ports          List serial ports and exit
   --verbose             Log the adapter's notes as it is brought up
+  --log <file>          Append everything sent to and read from the servos to <file>
   -h, --help            Show this help`
 
 // As the editor opens the port: DTR low, and reporting off before every close.
@@ -63,6 +65,7 @@ async function main(): Promise<number> {
       simulator: { type: 'boolean', default: false },
       'list-ports': { type: 'boolean', default: false },
       verbose: { type: 'boolean', default: false },
+      log: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   })
@@ -107,7 +110,16 @@ async function main(): Promise<number> {
     if (!bus.reopening) log(`Port error: ${error.message}`)
   })
 
-  const player = new Player(bus, show, { loop: values.loop, gapMs, log, ...(homeSpeed == null ? {} : { homeSpeed }) })
+  const logFile = values.log
+  if (logFile) appendFileSync(logFile, `${new Date().toString()}\nShow: ${show.name}\n`)
+  const trace = logFile ? (line: string) => appendFileSync(logFile, line + '\n') : undefined
+  const player = new Player(bus, show, {
+    loop: values.loop,
+    gapMs,
+    log,
+    ...(homeSpeed == null ? {} : { homeSpeed }),
+    ...(trace ? { trace } : {}),
+  })
   let signals = 0
   const onSignal = (name: string) => {
     if (++signals > 1) process.exit(130)

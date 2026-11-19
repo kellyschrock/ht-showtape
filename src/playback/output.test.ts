@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CMD, REG, degreesToPosition, positionDegrees } from '@ht/protocol'
 import { newChannel, newShow } from '../show/model'
-import { plan, planRamps, rampDegrees, ServoOutput, type OutputBus } from './output'
+import { plan, planRamps, rampDegrees, ServoOutput, STALL_DEG, STALL_MS, type OutputBus } from './output'
 
 function showWith(...keys: Array<[number, number]>) {
   const show = newShow()
@@ -28,8 +28,10 @@ describe('plan', () => {
   })
 })
 
+/** Servos that go where they are sent at once: a read gives the last position sent, or `position` before any. */
 function fakeBus(position: number | null) {
   const writes: Array<{ servoId: number; addr: number; value: number }> = []
+  const at = new Map<number, number>()
   const bus: OutputBus = {
     run: (work) => work(),
     ensureSpeed: vi.fn(async () => {}),
@@ -41,8 +43,9 @@ function fakeBus(position: number | null) {
     send: vi.fn(async ({ data: d }) => {
       if (d[0] === 0x96) writes.push({ servoId: d[1]!, addr: d[2]!, value: d[4]! | (d[5]! << 8) })
       else writes.push({ servoId: d[0]!, addr: d[1]!, value: d[2]! | (d[3]! << 8) })
+      at.set(writes.at(-1)!.servoId, writes.at(-1)!.value)
     }),
-    tryRead: vi.fn(async () => position),
+    tryRead: vi.fn(async (to) => at.get(to.servoId) ?? position),
   }
   return { bus, writes }
 }
@@ -267,6 +270,116 @@ describe('ServoOutput', () => {
     it('has nothing to ease when the figure is on the timeline', async () => {
       const { out } = await settled(50)
       expect(out.easeToShow()).toBe(false)
+    })
+  })
+
+  describe('a blocked servo', () => {
+    /**
+     * One channel at 0, then sent toward `to`, on a servo whose actual
+     * position `actual` makes from what it was last sent.
+     */
+    async function blocked(to: number, actual: (sent: number, tick: number) => number, maxSpeed = 100) {
+      const show = showWith([0, 0])
+      show.channels[0]!.maxSpeed = maxSpeed
+      show.approachSpeed = 30
+      let wall = 0
+      let tickNo = 0
+      const clock = { t: 0 }
+      const { bus, writes } = fakeBus(degreesToPosition(0))
+      const sent = () => (writes.length ? positionDegrees(writes.at(-1)!.value) : 0)
+      vi.mocked(bus.tryRead).mockImplementation(async () => degreesToPosition(actual(sent(), tickNo)))
+      const out = new ServoOutput(bus, () => show, () => clock.t, undefined, () => wall)
+      const stalls: Array<[number, number]> = []
+      out.onStall = (_id, held, was) => stalls.push([held, was])
+      await out.arm()
+      out.disarm()
+      const tick = async () => {
+        wall += 20
+        tickNo++
+        out.tick()
+        await settle()
+        return sent()
+      }
+      await tick()
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: to, ease: 'linear' }]
+      return { show, out, tick, stalls, clock }
+    }
+
+    it('is held where it is, not left pushing', async () => {
+      // A desk at 40 degrees, the show at 50.
+      const { out, tick, stalls } = await blocked(50, (sent) => Math.min(sent, 40))
+      const after: number[] = []
+      let contact = -1
+      let caught = -1
+      for (let i = 0; i < 400; i++) {
+        const stalledBefore = stalls.length > 0
+        const at = await tick()
+        // Pressing into the desk by more than the allowance.
+        if (contact < 0 && at > 40 + STALL_DEG + 1) contact = i
+        if (caught < 0 && stalls.length) caught = i
+        if (stalledBefore) after.push(at)
+      }
+      // Pushing hard for no more than the stall time and a few reads.
+      expect((caught - contact) * 20).toBeLessThan(STALL_MS + 200)
+      expect(stalls).toHaveLength(1)
+      expect(stalls[0]![0]).toBeCloseTo(40, 1)
+      // Caught before the ramp was far past the desk, and held there since.
+      expect(stalls[0]![1]).toBeLessThan(50)
+      expect(after.length).toBeGreaterThan(100)
+      for (const at of after) expect(at).toBeCloseTo(40, 1)
+      expect([...out.stalledChannels.values()][0]).toBeCloseTo(40, 1)
+    })
+
+    it('is held when it keeps hitting and bouncing off', async () => {
+      const { tick, stalls } = await blocked(50, (sent, n) => Math.min(sent, n % 4 < 2 ? 40 : 30))
+      for (let i = 0; i < 400; i++) await tick()
+      expect(stalls).toHaveLength(1)
+    })
+
+    it('is not mistaken for one trailing a fast move', async () => {
+      // 180 deg/s, a servo lagging 100 ms behind: 18 degrees short while it moves.
+      const history: number[] = []
+      const { show, out, tick, stalls, clock } = await blocked(0, (sent) => {
+        history.push(sent)
+        return history[Math.max(0, history.length - 6)]!
+      }, 180)
+      out.rampJumps = () => false
+      show.channels[0]!.keys = [
+        { id: 'a', t: 0, v: 0, ease: 'linear' },
+        { id: 'b', t: 1000, v: 90, ease: 'linear' },
+      ]
+      for (let i = 0; i < 150; i++) {
+        clock.t += 20
+        await tick()
+      }
+      expect(stalls).toHaveLength(0)
+    })
+
+    it('follows the show again when released, ramped from where it was held', async () => {
+      const { show, out, tick, stalls } = await blocked(50, (sent) => Math.min(sent, 40))
+      for (let i = 0; i < 400; i++) await tick()
+      expect(stalls).toHaveLength(1)
+      show.channels[0]!.keys = [{ id: 'k', t: 0, v: 20, ease: 'linear' }]
+      out.release(show.channels[0]!.id)
+      expect(out.stalledChannels.size).toBe(0)
+      expect(out.ramping).toBe(true)
+      let prev = await tick()
+      for (let i = 0; i < 200; i++) {
+        const at = await tick()
+        expect(Math.abs(at - prev)).toBeLessThan(1)
+        prev = at
+      }
+      expect(prev).toBeCloseTo(20, 1)
+    })
+
+    it('logs what it sends, reads and does', async () => {
+      const { out, tick } = await blocked(50, (sent) => Math.min(sent, 40))
+      const lines: string[] = []
+      out.onLog = (line) => lines.push(line)
+      for (let i = 0; i < 400; i++) await tick()
+      expect(lines.some((l) => / send Channel 1 /.test(l))).toBe(true)
+      expect(lines.some((l) => / actual Channel 1 39\.99 sent /.test(l))).toBe(true)
+      expect(lines.some((l) => / STALL Channel 1 held at 39\.99, was sent /.test(l))).toBe(true)
     })
   })
 

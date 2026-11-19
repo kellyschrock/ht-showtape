@@ -8,6 +8,7 @@ import { channelDegrees, roundDegrees } from '../show/sample'
 import { heldPose, usePoses } from './poses'
 import { holdJog } from '../show/jog'
 import { useJog } from './jog'
+import { liveLog } from './liveLog'
 import { useShow } from './show'
 
 /**
@@ -49,6 +50,8 @@ interface TransportState {
   starting: boolean
   /** Channel ids whose motor is released for moving by hand. */
   limp: readonly string[]
+  /** Channels whose servo was found blocked, short of where it was sent, and is held where it stopped. */
+  stalled: ReadonlyArray<{ id: string; name: string }>
 
   play(): void
   pause(): void
@@ -63,6 +66,8 @@ interface TransportState {
   disarm(): void
   goLimp(channelId: string): Promise<void>
   engage(channelId: string): Promise<void>
+  /** Lets a stalled channel follow the show again, eased from where it was held. */
+  resume(channelId: string): void
 }
 
 export const MIN_ZOOM = 10
@@ -141,7 +146,14 @@ export const useTransport = create<TransportState>((set, get) => {
     output = null
     if (statsTimer) clearInterval(statsTimer)
     statsTimer = null
-    set({ armed: false, arming: false, goingLive: false, easing: false, starting: false, stats: null, silent: [], limp: [], outputError: error })
+    set({ armed: false, arming: false, goingLive: false, easing: false, starting: false, stats: null, silent: [], limp: [], stalled: [], outputError: error })
+    liveLog.end()
+  }
+
+  function syncStalled(): void {
+    const channels = useShow.getState().show.channels
+    const ids = output ? [...output.stalledChannels.keys()] : []
+    set({ stalled: ids.map((id) => ({ id, name: channels.find((c) => c.id === id)?.name ?? id })) })
   }
 
   function syncLimp(): void {
@@ -168,6 +180,9 @@ export const useTransport = create<TransportState>((set, get) => {
   // Ending the hold, or holding a different pose, engages every limp servo.
   usePoses.subscribe((now, before) => {
     if (!now.posing || now.editingId !== before.editingId) void engageAll()
+    if (now.posing === before.posing && now.editingId === before.editingId) return
+    const pose = heldPose()
+    output?.note(pose ? `holding pose ${pose.name}` : 'pose let go')
   })
 
   // The adapter going away takes the output with it.
@@ -192,6 +207,7 @@ export const useTransport = create<TransportState>((set, get) => {
     easing: false,
     starting: false,
     limp: [],
+    stalled: [],
 
     play() {
       // Nothing plays until the figure has arrived where it was being put.
@@ -203,6 +219,7 @@ export const useTransport = create<TransportState>((set, get) => {
       // Where a held pose or the Move slider left the figure away from the
       // timeline, it eases back first. Playing at once would send it there at
       // the channel's max speed, from a standing start.
+      output?.note('play')
       if (output?.easeToShow()) {
         set({ starting: true, easing: true })
         return
@@ -211,6 +228,7 @@ export const useTransport = create<TransportState>((set, get) => {
     },
 
     pause() {
+      if (get().playing || get().starting) output?.note('pause')
       clock.pause()
       cancelAnimationFrame(frame)
       set({ playing: false, starting: false, positionMs: clock.now() })
@@ -229,6 +247,7 @@ export const useTransport = create<TransportState>((set, get) => {
     seek(ms) {
       const t = Math.min(Math.max(0, ms), duration())
       clock.seek(t)
+      if (!get().playing) output?.note(`seek ${Math.round(t)}`)
       set({ positionMs: t })
     },
 
@@ -255,20 +274,38 @@ export const useTransport = create<TransportState>((set, get) => {
       // The ramp in heads for where the show is now, so the show holds still for it.
       get().pause()
       set({ arming: true, outputError: null })
+      const show = useShow.getState().show
+      liveLog.begin(
+        [
+          `Show: ${show.name}`,
+          ...show.channels.map(
+            (c) =>
+              `  ${c.name}: ${c.servo.protocol} servo ${c.servo.servoId} node ${c.servo.nodeId}, ${c.min}..${c.max}, ${c.maxSpeed || 'unlimited'} deg/s, trim ${c.trim}${c.invert ? ', inverted' : ''}${c.mute ? ', muted' : ''}${c.solo ? ', solo' : ''}`
+          ),
+          'seconds since going live, t=show time in ms, then what happened; positions in degrees at the servo',
+        ].join('\n')
+      )
       const next = new ServoOutput(
         bus,
         playbackShow,
         () => clock.now(),
         (error) => stopOutput(error instanceof Error ? error.message : String(error))
       )
+      next.onLog = liveLog.add
       try {
         await next.arm()
       } catch (error) {
         next.disarm()
+        liveLog.end()
         set({ arming: false, outputError: error instanceof Error ? error.message : String(error) })
         return
       }
       next.onLimpPosition = followHand
+      next.onStall = () => syncStalled()
+      {
+        const pose = heldPose()
+        if (pose) next.note(`holding pose ${pose.name}`)
+      }
       // Paused, the figure is being put somewhere; playing, it follows the curve as drawn.
       next.rampJumps = () => !get().playing
       output = next
@@ -302,6 +339,11 @@ export const useTransport = create<TransportState>((set, get) => {
         set({ outputError: error instanceof Error ? error.message : String(error) })
       }
       syncLimp()
+    },
+
+    resume(channelId) {
+      output?.release(channelId)
+      syncStalled()
     },
 
     async engage(channelId) {

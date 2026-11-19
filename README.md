@@ -148,6 +148,20 @@ and while playing the timeline is followed as drawn. Between loops the
 player eases back to the first pose the same way. A show file with a missing or malformed limit loads with the safe default
 rather than none.
 
+While live, the output reads one servo's actual position each tick, in
+turn. A servo that stays more than 3° short of where it was sent, beyond
+what its speed explains, for 0.4 s, is blocked: by the desk, a hand, or
+its own stored limit. It is **stalled**: held where it stopped and sent
+nothing else, rather than left pushing, and the transport bar shows
+**Stalled** with its name. Clear what is in the way and click **Resume**
+to ease it back to the show. Going live again also clears it.
+
+Every time the servos go live, everything sent to and read from them is
+logged, with the show time and what the editor did (play, seek, holding a
+pose), to `logs/live-<date>-<time>.log` in the app's settings folder. The
+last 20 are kept. When a figure does something it should not, the log
+shows whether it was told to.
+
 The channel's limits only hold while this app is driving the servo. The
 servo's own limits hold whatever drives it, the config tool and a crashed
 player included, so the Channel tab warns when they are unset or narrower
@@ -169,7 +183,9 @@ Before playing it ramps every servo, as going live does, from wherever it
 is to the show's first pose, at the show's go-live speed (`--home-speed`
 overrides it). A servo it cannot read is sent nothing until it answers. When the show ends,
 or on Ctrl+C or `systemctl stop`, it eases them back to rest before letting
-go; a second Ctrl+C quits at once. Solo is ignored and mute is kept. If the
+go; a second Ctrl+C quits at once. Solo is ignored and mute is kept. A
+servo that stalls is held where it stopped until the player is restarted,
+and `--log <file>` appends everything sent and read to a file. If the
 adapter goes away it exits with an error, for systemd to restart it.
 
 On the Pi, Node 20 or later, the bundle, serialport and koffi are all it needs; the

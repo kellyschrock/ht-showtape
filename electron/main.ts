@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, screen, type Rectangle } from 'electron'
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { SerialLinkHost } from '../ht-servo/electron/serial-link'
@@ -350,6 +350,51 @@ ipcMain.on('poses:save', (_event, text: string) => {
     writeFileSync(POSES_FILE, String(text), 'utf8')
   } catch (error) {
     console.error(`Could not save the pose library to ${POSES_FILE}:`, error)
+  }
+})
+
+// One log per time the servos go live, newest kept.
+const LOG_DIR = path.join(app.getPath('userData'), 'logs')
+const LOGS_KEPT = 20
+/** A log this big is continued in a new file, so one long session cannot fill the disk. */
+const LOG_MAX_BYTES = 50 * 1024 * 1024
+let logFile: string | null = null
+let logBytes = 0
+let logHeader = ''
+
+function newLog(): void {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
+  let name = `live-${stamp}.log`
+  for (let n = 2; readdirSync(LOG_DIR).includes(name); n++) name = `live-${stamp}-${n}.log`
+  logFile = path.join(LOG_DIR, name)
+  const head = `${new Date().toString()}\n${logHeader}\n`
+  writeFileSync(logFile, head, 'utf8')
+  logBytes = head.length
+  const old = readdirSync(LOG_DIR).filter((f) => /^live-.*\.log$/.test(f)).sort()
+  for (const f of old.slice(0, Math.max(0, old.length - LOGS_KEPT))) rmSync(path.join(LOG_DIR, f), { force: true })
+}
+
+ipcMain.on('log:begin', (_event, header: string) => {
+  try {
+    mkdirSync(LOG_DIR, { recursive: true })
+    logHeader = String(header)
+    newLog()
+  } catch (error) {
+    logFile = null
+    console.error(`Could not start a live log in ${LOG_DIR}:`, error)
+  }
+})
+
+ipcMain.on('log:append', (_event, text: string) => {
+  if (!logFile) return
+  try {
+    if (logBytes > LOG_MAX_BYTES) newLog()
+    const chunk = String(text)
+    appendFileSync(logFile!, chunk, 'utf8')
+    logBytes += chunk.length
+  } catch (error) {
+    console.error(`Could not write the live log ${logFile}:`, error)
+    logFile = null
   }
 })
 
