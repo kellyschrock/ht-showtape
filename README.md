@@ -1,4 +1,8 @@
-# Showtape
+# Motion Studio
+
+Formerly Showtape. Shows are still `.showtape` files, and the headless
+player is still `showtape-play`, so existing shows and systemd units keep
+working.
 
 A show editor for Hitec CAN servos. Build a timeline of servo moves, as in
 an audio or video editor, then play it back to the servos in sync.
@@ -113,8 +117,10 @@ figure can use them.
   every show.
 
 The library is `poses.json` in the app's settings folder
-(on Linux, `~/.config/Showtape` installed, `~/.config/hitec-showtape` run from
-source). A show file keeps a copy of each pose it uses, so it plays on its
+(on Linux, `~/.config/Motion Studio` installed, `~/.config/hitec-motion-studio`
+run from source). The first run under the new name copies the pose library,
+settings and live logs over from the old Showtape folder, and leaves that folder
+as it was. A show file keeps a copy of each pose it uses, so it plays on its
 own in `showtape-play`. Opening a show adds poses the library lacks, and
 where the library has a pose, its version wins.
 
@@ -202,21 +208,25 @@ npm install serialport@13 koffi@3.3.2
 ## Installing on Linux
 
 ```bash
-npm run dist:linux                 # writes dist/showtape_<version>_amd64.deb
-sudo apt install ./dist/showtape_0.1.0_amd64.deb
+npm run dist:linux                 # writes dist/motion-studio_<version>_amd64.deb
+sudo apt install ./dist/motion-studio_0.1.0_amd64.deb
 ```
 
-It installs to `/opt/Showtape` with a `showtape` command and a menu entry,
+It installs to `/opt/Motion Studio` with a `motion-studio` command and a menu entry,
 and opens `.showtape` files double-clicked in the file manager. With the app
 already open, they open in its window, which asks about unsaved changes
 first. zenity comes with it as a recommended package.
+
+The package was `hitec-showtape` before the rename, and installed to
+`/opt/Showtape`. Remove it first: `sudo apt remove hitec-showtape`. The
+pose library is not lost; it lives in the settings folder, not in `/opt`.
 
 To reach the adapter, the user must be in the `dialout` group:
 `sudo usermod -aG dialout $USER`, then log out and back in.
 
 ## Updating ht-servo
 
-Showtape builds against the ht-servo commit the submodule is pinned to, not
+Motion Studio builds against the ht-servo commit the submodule is pinned to, not
 whatever is checked out elsewhere. To take in newer ht-servo work:
 
 ```bash

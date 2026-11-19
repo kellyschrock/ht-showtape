@@ -9,7 +9,7 @@ import { roundDegrees } from './sample'
  * servo's, POSITION/MIN (0xB2) and POSITION/MAX (0xB0), are absolute
  * positions, 0..16383 with 8192 at centre, the same counts a position is
  * sent in. The servo clamps every position it is sent into them, whatever
- * sends it, so they are what protects a mechanism when showtape is not
+ * sends it, so they are what protects a mechanism when Motion Studio is not
  * the one driving it.
  */
 
@@ -84,7 +84,7 @@ export type LimitCheck =
   | { kind: 'match' }
   /** The servo stops short of the channel's range. `allowed` is what it lets through, in channel degrees. */
   | { kind: 'clipped'; allowed: DegreeRange }
-  /** The servo allows more than the channel, so it only protects while showtape drives it. */
+  /** The servo allows more than the channel, so it only protects while Motion Studio drives it. */
   | { kind: 'wider'; allowed: DegreeRange }
 
 export function compareLimits(channel: Channel, range: ServoRange): LimitCheck {

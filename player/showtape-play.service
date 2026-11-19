@@ -4,7 +4,7 @@
 # Logs: journalctl -u showtape-play -f
 
 [Unit]
-Description=Showtape player
+Description=Motion Studio player
 After=network.target
 
 [Service]
