@@ -175,6 +175,16 @@
   font-size: var(--ht-size-xs);
 }
 
+.st-rate {
+  width: 80px;
+  margin-left: var(--ht-space-2);
+}
+/* Slowed, so it is not forgotten. */
+.st-rate--slow {
+  color: var(--ht-warn);
+  border-color: var(--ht-warn);
+}
+
 .st-zoom {
   display: flex;
   align-items: center;

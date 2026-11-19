@@ -19,4 +19,27 @@ describe('InternalClock', () => {
     clock.seek(100)
     expect(clock.now()).toBe(100)
   })
+
+  it('runs at its rate, changing speed without a jump', () => {
+    let wall = 0
+    const clock = new InternalClock(() => wall)
+    clock.setRate(0.5)
+    clock.play()
+    wall += 1000
+    expect(clock.now()).toBe(500)
+    clock.setRate(0.25)
+    expect(clock.now()).toBe(500)
+    wall += 1000
+    expect(clock.now()).toBe(750)
+    clock.pause()
+    clock.setRate(1)
+    wall += 1000
+    expect(clock.now()).toBe(750)
+    clock.play()
+    wall += 100
+    expect(clock.now()).toBe(850)
+    clock.seek(0)
+    clock.setRate(0)
+    expect(clock.rate).toBe(1)
+  })
 })

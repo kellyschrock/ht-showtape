@@ -54,6 +54,10 @@ npm run dev                           # browser only, at the printed URL
   **Ctrl+Z** undoes, and **Ctrl+S** saves. **Ctrl+N** starts a new show and
   **Ctrl+O** opens one; both ask first if there are unsaved changes, and
   turn **Servos live** off.
+- The speed menu beside Loop plays the show slower, down to 0.1×, for
+  testing: every move slows with it, servos and Monitor alike. It shows
+  amber while slowed. It is not saved in the show, and `showtape-play`
+  always plays as drawn.
 - The mouse wheel scrolls along the timeline over the lanes, and through
   the channels over their names. **Shift** swaps the two, and **Ctrl**
   zooms about the pointer.
