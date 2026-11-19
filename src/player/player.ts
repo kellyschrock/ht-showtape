@@ -29,6 +29,8 @@ export interface PlayerOptions {
   /** The fastest homing and resting may move a servo, in degrees per second. The show's approach speed if not given. */
   homeSpeed?: number
   log?: (message: string) => void
+  /** Told everything the output sends and reads, a line at a time, for a log file. */
+  trace?: (line: string) => void
 }
 
 /**
@@ -57,7 +59,7 @@ export class Player {
   private readonly show: Show
   private readonly output: ServoOutput
   private readonly clock: Clock = new InternalClock()
-  private readonly options: Required<Omit<PlayerOptions, 'homeSpeed'>>
+  private readonly options: Required<Omit<PlayerOptions, 'homeSpeed' | 'trace'>> & Pick<PlayerOptions, 'trace'>
   private phase: Phase = 'idle'
   private watch: ReturnType<typeof setInterval> | null = null
   private failure: unknown = null
@@ -84,6 +86,12 @@ export class Player {
     )
     // Homing, resting and the jump back to the start between runs are ramped; the show plays as drawn.
     this.output.rampJumps = () => this.phase !== 'playing' && this.phase !== 'gap'
+    if (this.options.trace) this.output.onLog = this.options.trace
+    // Held where it stopped for the rest of the run: nobody is there to clear what is in the way.
+    this.output.onStall = (id, held, sent) => {
+      const name = this.show.channels.find((c) => c.id === id)?.name ?? id
+      this.options.log(`${name} stalled at ${held.toFixed(1)} deg, short of ${sent.toFixed(1)}: something is in the way, or its servo's own limit. Held there until showtape-play is restarted.`)
+    }
   }
 
   get state(): Phase {
@@ -168,8 +176,8 @@ export class Player {
         if (!this.output.armed) return done()
         for (const [id, want] of wanted) {
           const at = this.output.positions.get(id)
-          // A servo never read is not being sent anything, so it cannot arrive.
-          if (at != null && Math.abs(at - want) > ARRIVED_DEG) return
+          // A servo never read is not being sent anything, so it cannot arrive; nor can a stalled one.
+          if (at != null && !this.output.stalledChannels.has(id) && Math.abs(at - want) > ARRIVED_DEG) return
         }
         done()
       }

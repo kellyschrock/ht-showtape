@@ -20,6 +20,10 @@ contextBridge.exposeInMainWorld('showtape', {
     load: () => ipcRenderer.invoke('poses:load'),
     save: (text: string) => ipcRenderer.send('poses:save', text),
   },
+  logs: {
+    begin: (header: string) => ipcRenderer.send('log:begin', header),
+    append: (text: string) => ipcRenderer.send('log:append', text),
+  },
   window: {
     setDirty: (dirty: boolean, name: string) => ipcRenderer.send('show:dirty', dirty, name),
     onSaveAndClose: (fn: () => void) => {

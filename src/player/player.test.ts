@@ -13,6 +13,7 @@ function showWith(...keys: Array<[number, number]>) {
 
 function fakeBus(degrees: number | null) {
   const writes: Array<{ servoId: number; degrees: number }> = []
+  const at = new Map<number, number>()
   const bus: OutputBus = {
     run: (work) => work(),
     ensureSpeed: vi.fn(async () => {}),
@@ -22,8 +23,10 @@ function fakeBus(degrees: number | null) {
     // Positions go out as raw CAN 2.0A frames: 96 id addr 02 lo hi chk.
     send: vi.fn(async ({ data: d }) => {
       writes.push({ servoId: d[1]!, degrees: positionDegrees(d[4]! | (d[5]! << 8)) })
+      at.set(d[1]!, d[4]! | (d[5]! << 8))
     }),
-    tryRead: vi.fn(async () => (degrees == null ? null : degreesToPosition(degrees))),
+    // Servos that go where they are sent at once.
+    tryRead: vi.fn(async (to) => at.get(to.servoId) ?? (degrees == null ? null : degreesToPosition(degrees))),
   }
   return { bus, writes }
 }
@@ -104,6 +107,28 @@ describe('Player', () => {
     await played
   })
 
+  it('holds a blocked servo and carries on, rather than waiting for it to arrive', async () => {
+    const show = showWith([0, 0], [500, 40], [1500, 40])
+    const { bus, writes } = fakeBus(0)
+    // Something in the way at 25 degrees.
+    const answer = vi.mocked(bus.tryRead).getMockImplementation()!
+    vi.mocked(bus.tryRead).mockImplementation(async (to, addr, options) => {
+      const at = await answer(to, addr, options)
+      return at == null ? null : degreesToPosition(Math.min(positionDegrees(at), 25))
+    })
+    const log: string[] = []
+    const player = new Player(bus, show, { homeSpeed: 60, log: (m) => log.push(m) })
+    const played = player.play()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(log.some((m) => /Channel 1 stalled at 25\.0 deg/.test(m))).toBe(true)
+    const since = writes.length
+    await vi.advanceTimersByTimeAsync(2000)
+    await played
+    expect(player.state).toBe('idle')
+    // Held at the obstruction from then on, through playing and resting.
+    for (const w of writes.slice(since)) expect(w.degrees).toBeCloseTo(25, 0)
+  })
+
   it('can be stopped while still homing', async () => {
     const show = showWith([0, 60])
     const { bus } = fakeBus(0)
@@ -123,7 +148,8 @@ describe('Player', () => {
     show.channels.push({ ...newChannel(1), keys: [{ id: 'k', t: 0, v: 30, ease: 'linear' }] })
     const { bus, writes } = fakeBus(0)
     // Servo 2 never answers a position read.
-    vi.mocked(bus.tryRead).mockImplementation(async (to) => (to.servoId === 2 ? null : degreesToPosition(0)))
+    const answer = vi.mocked(bus.tryRead).getMockImplementation()!
+    vi.mocked(bus.tryRead).mockImplementation(async (to, addr, options) => (to.servoId === 2 ? null : answer(to, addr, options)))
     const log: string[] = []
     const player = new Player(bus, show, { homeSpeed: 60, log: (m) => log.push(m) })
     const played = player.play()
