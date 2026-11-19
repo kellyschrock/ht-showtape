@@ -29,6 +29,8 @@ interface TransportState {
   playing: boolean
   positionMs: number
   loop: boolean
+  /** Playback speed for testing: 1 as drawn, below 1 slower. Editor only, never saved in the show. */
+  rate: number
   /** Pixels per second on the timeline. */
   zoom: number
   snap: boolean
@@ -54,6 +56,7 @@ interface TransportState {
   stop(): void
   seek(ms: number): void
   setLoop(loop: boolean): void
+  setRate(rate: number): void
   setZoom(zoom: number): void
   setSnap(snap: boolean): void
   arm(): Promise<void>
@@ -176,6 +179,7 @@ export const useTransport = create<TransportState>((set, get) => {
     playing: false,
     positionMs: 0,
     loop: false,
+    rate: 1,
     zoom: 80,
     snap: true,
 
@@ -230,6 +234,11 @@ export const useTransport = create<TransportState>((set, get) => {
 
     setLoop(loop) {
       set({ loop })
+    },
+
+    setRate(rate) {
+      clock.setRate(rate)
+      set({ rate: clock.rate })
     },
 
     setZoom(zoom) {

@@ -71,11 +71,14 @@ function OutputControl() {
   )
 }
 
+const RATES = [0.1, 0.25, 0.5, 0.75, 1]
+
 export function TransportBar() {
   const playing = useTransport((s) => s.playing)
   const easing = useTransport((s) => s.easing)
   const starting = useTransport((s) => s.starting)
   const loop = useTransport((s) => s.loop)
+  const rate = useTransport((s) => s.rate)
   const snap = useTransport((s) => s.snap)
   const zoom = useTransport((s) => s.zoom)
   const t = useTransport.getState()
@@ -127,6 +130,19 @@ export function TransportBar() {
             <path d="M4 5h7V3l3 3-3 3V7H4a1 1 0 0 0-1 1v1H1V8a3 3 0 0 1 3-3zm8 6H5v2l-3-3 3-3v2h7a1 1 0 0 0 1-1V8h2v1a3 3 0 0 1-3 3z" />
           </svg>
         </button>
+        <select
+          className={`ht-select st-rate${rate !== 1 ? ' st-rate--slow' : ''}`}
+          value={rate}
+          title="Playback speed, for testing. Every move is slowed with the show. Not saved in the show, and showtape-play always plays as drawn."
+          aria-label="Playback speed"
+          onChange={(e) => t.setRate(Number(e.target.value))}
+        >
+          {RATES.map((r) => (
+            <option key={r} value={r}>
+              {r}×
+            </option>
+          ))}
+        </select>
       </div>
 
       <Clock />

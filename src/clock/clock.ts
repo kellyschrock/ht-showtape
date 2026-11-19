@@ -15,24 +15,29 @@ export interface Clock {
   play(): void
   pause(): void
   seek(ms: number): void
+  /** How fast the show runs against real time, 1 being as drawn. */
+  readonly rate: number
+  setRate(rate: number): void
 }
 
-/** Wall-clock time from the moment play was pressed. */
+/** Wall-clock time from the moment play was pressed, scaled by the rate. */
 export class InternalClock implements Clock {
   readonly kind = 'time'
-  private origin = 0
+  /** Show time at `since`, or where it is held while paused. */
   private held = 0
+  private since = 0
   running = false
+  rate = 1
 
   constructor(private readonly timeSource: () => number = () => performance.now()) {}
 
   now(): number {
-    return this.running ? this.timeSource() - this.origin : this.held
+    return this.running ? this.held + (this.timeSource() - this.since) * this.rate : this.held
   }
 
   play(): void {
     if (this.running) return
-    this.origin = this.timeSource() - this.held
+    this.since = this.timeSource()
     this.running = true
   }
 
@@ -43,8 +48,15 @@ export class InternalClock implements Clock {
   }
 
   seek(ms: number): void {
-    const t = Math.max(0, ms)
-    if (this.running) this.origin = this.timeSource() - t
-    else this.held = t
+    this.held = Math.max(0, ms)
+    this.since = this.timeSource()
+  }
+
+  /** Changes speed from where the show is now, without a jump. */
+  setRate(rate: number): void {
+    if (!(rate > 0)) return
+    this.held = this.now()
+    this.since = this.timeSource()
+    this.rate = rate
   }
 }
