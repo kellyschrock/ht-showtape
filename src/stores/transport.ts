@@ -43,6 +43,8 @@ interface TransportState {
   goingLive: boolean
   /** Some servo is ramping to where the show has it: going live, a pose held or let go. Play waits. */
   easing: boolean
+  /** Play was pressed with the figure away from the timeline: it is easing there, and plays on arrival. */
+  starting: boolean
   /** Channel ids whose motor is released for moving by hand. */
   limp: readonly string[]
 
@@ -124,12 +126,19 @@ export const useTransport = create<TransportState>((set, get) => {
     frame = requestAnimationFrame(onFrame)
   }
 
+  function startPlaying(): void {
+    clock.play()
+    set({ playing: true, starting: false })
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(onFrame)
+  }
+
   function stopOutput(error: string | null = null): void {
     output?.disarm()
     output = null
     if (statsTimer) clearInterval(statsTimer)
     statsTimer = null
-    set({ armed: false, arming: false, goingLive: false, easing: false, stats: null, silent: [], limp: [], outputError: error })
+    set({ armed: false, arming: false, goingLive: false, easing: false, starting: false, stats: null, silent: [], limp: [], outputError: error })
   }
 
   function syncLimp(): void {
@@ -177,29 +186,34 @@ export const useTransport = create<TransportState>((set, get) => {
     silent: [],
     goingLive: false,
     easing: false,
+    starting: false,
     limp: [],
 
     play() {
       // Nothing plays until the figure has arrived where it was being put.
-      if (get().easing) return
+      if (get().easing || get().playing) return
       // Playing hands the figure back to the timeline.
       usePoses.getState().setPosing(false)
       useJog.getState().stop()
-      if (clock.now() >= duration()) clock.seek(0)
-      clock.play()
-      set({ playing: true })
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(onFrame)
+      if (clock.now() >= duration()) get().seek(0)
+      // Where a held pose or the Move slider left the figure away from the
+      // timeline, it eases back first. Playing at once would send it there at
+      // the channel's max speed, from a standing start.
+      if (output?.easeToShow()) {
+        set({ starting: true, easing: true })
+        return
+      }
+      startPlaying()
     },
 
     pause() {
       clock.pause()
       cancelAnimationFrame(frame)
-      set({ playing: false, positionMs: clock.now() })
+      set({ playing: false, starting: false, positionMs: clock.now() })
     },
 
     toggle() {
-      if (get().playing) get().pause()
+      if (get().playing || get().starting) get().pause()
       else get().play()
     },
 
@@ -253,6 +267,7 @@ export const useTransport = create<TransportState>((set, get) => {
       statsTimer = setInterval(() => {
         if (!output) return
         const silent = output.silent
+        const arrived = get().starting && !output.ramping
         set({
           stats: output.stats,
           easing: output.ramping,
@@ -261,6 +276,7 @@ export const useTransport = create<TransportState>((set, get) => {
           // A servo that answers late drops off the list.
           ...(silent.join('\n') !== get().silent.join('\n') ? { silent: [...silent] } : {}),
         })
+        if (arrived) startPlaying()
       }, 250)
     },
 

@@ -135,7 +135,10 @@ is asked again every few seconds and ramped in once it answers.
 
 The same ramp is used whenever the target jumps while the show is not
 playing: holding a pose, switching poses, ending the hold, letting go of
-the Move slider, clicking the ruler. Play waits for it here too. Small
+the Move slider, clicking the ruler. Play waits for it here too. Pressing
+play while a pose is held, or the Move slider has a channel, lets go and
+eases the figure back to the timeline first; the show starts when it
+arrives, and pressing play again meanwhile cancels the start. Small
 moves, such as dragging a pose slider, follow at the channel's max speed,
 and while playing the timeline is followed as drawn. Between loops the
 player eases back to the first pose the same way. A show file with a missing or malformed limit loads with the safe default
