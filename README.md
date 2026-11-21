@@ -252,6 +252,33 @@ out is held at its rest while that show plays, and one that stalls stays
 held into the shows after. Every show must use the same bitrate, since one
 adapter runs one bitrate.
 
+### Generating an installation
+
+**Generate installation…** on the Production tab turns the open production
+into a folder to copy to the figure's computer:
+
+1. **Platform:** Raspberry Pi with a 64-bit or 32-bit OS, or an x86-64 Linux
+   PC. ESP32 and STM32 firmware are listed as planned.
+2. **Setup:** the user to run as (blank: whoever runs sudo), the adapter's
+   port (blank: found by itself), whether to play at every boot, and, on a
+   Pi, whether to offer a read-only system.
+3. **Review:** the production's checks, a warning if a show in it has
+   unsaved changes in the editor, and the files that go in.
+4. **Save:** pick a folder. It writes `<name>-installation/` and
+   `<name>-installation.tar.gz` beside it.
+
+The folder holds the player, copies of the shows, a production pointing at
+them, `install.sh`, `uninstall.sh`, `play-once.sh`, the systemd unit and a
+README. On the target, `sudo bash install.sh` checks it is the kind of
+machine the bundle was made for and that Node 20 or later is installed,
+copies everything to `/opt/showtape`, fetches serialport and koffi with npm
+(so it needs internet once), adds the user to `dialout`, installs the
+`showtape-play` service, and asks before starting the figure. Installing
+another bundle replaces it.
+
+`npm run dev:electron` and `npm start` build the player the bundle copies;
+the packaged app carries it inside.
+
 ## Installing on Linux
 
 ```bash

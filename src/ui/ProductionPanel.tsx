@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { checkProduction } from '../show/production'
 import { formatSeconds } from '../show/timecode'
 import { fileName, useProduction } from '../stores/production'
 import { useShow } from '../stores/show'
 import { openShowAt } from './fileActions'
 import { Field, NumberField, Section } from './fields'
+import { InstallWizard } from './InstallWizard'
 
 /**
  * The Production tab: shows to play one after another on the figure, as
@@ -14,6 +15,7 @@ export function ProductionPanel() {
   const p = useProduction()
   const editorPath = useShow((s) => s.path)
   const editorName = useShow((s) => s.show.name)
+  const [installing, setInstalling] = useState(false)
 
   // Shows may have been changed elsewhere since they were read.
   useEffect(() => {
@@ -229,14 +231,23 @@ export function ProductionPanel() {
                   {m}
                 </div>
               ))}
+              <button
+                type="button"
+                className="ht-btn ht-btn--secondary st-prodinstall"
+                title="Make a folder to copy to the figure's computer, with an installer that plays this production at every boot"
+                onClick={() => setInstalling(true)}
+              >
+                Generate installation…
+              </button>
               <p className="ht-hint">
-                To play it: <code>showtape-play {p.path ? fileName(p.path) : 'production.production'}</code>, with the shows beside
+                Or by hand: <code>showtape-play {p.path ? fileName(p.path) : 'production.production'}</code>, with the shows beside
                 it as listed. Add <code>--once</code> to try it through once.
               </p>
             </>
           ) : null}
         </Section>
       ) : null}
+      {installing ? <InstallWizard onClose={() => setInstalling(false)} /> : null}
     </>
   )
 }

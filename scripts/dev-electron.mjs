@@ -16,6 +16,8 @@ server.printUrls()
 
 const contexts = await Promise.all(entries.map((entry) => context({ ...shared, ...entry, logLevel: 'warning' })))
 await Promise.all(contexts.map((ctx) => ctx.rebuild()))
+// The installation wizard copies the player into its bundles, so build it too.
+await import('./build-player.mjs')
 
 // Arguments after `--` go to the app, e.g. npm run dev:electron -- --simulator
 const child = spawn(electronPath, ['.', ...process.argv.slice(2)], {

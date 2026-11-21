@@ -12,8 +12,8 @@
     "build:web": "vite build",
     "build:electron": "node scripts/build-electron.mjs",
     "build:player": "node scripts/build-player.mjs",
-    "dist:linux": "npm run build:web && npm run build:electron && electron-builder --linux deb --publish never",
-    "start": "npm run build:web && npm run build:electron && electron .",
+    "dist:linux": "npm run build:web && npm run build:electron && npm run build:player && electron-builder --linux deb --publish never",
+    "start": "npm run build:web && npm run build:electron && npm run build:player && electron .",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p electron/tsconfig.json --noEmit && tsc -p player/tsconfig.json --noEmit",
     "lint": "eslint .",
@@ -52,6 +52,7 @@
     "files": [
       "dist-electron/*.cjs",
       "dist-web/**/*",
+      "dist-player/showtape-play.cjs",
       "build/window-icon.png",
       "!dist-web/**/*.map",
       "package.json"

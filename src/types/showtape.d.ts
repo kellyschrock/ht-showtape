@@ -28,6 +28,22 @@ export interface ShowtapeBridge {
     /** Replaces the pose library file. Written as it arrives, so a save just before closing still lands. */
     save(text: string): void
   }
+  install: {
+    /**
+     * Asks for a folder and writes the installation bundle into it, as a
+     * folder and a .tar.gz beside it. Null when cancelled. The archive is
+     * null if tar could not make it.
+     */
+    generate(request: {
+      name: string
+      loop: boolean
+      homeSpeed: number | null
+      shows: Array<{ path: string; name: string; gapMs: number }>
+      options: import('../install/bundle').InstallOptions
+    }): Promise<{ folder: string; archive: string | null; files: number } | null>
+    /** Shows a file or folder in the file manager. */
+    show(path: string): void
+  }
   logs: {
     /** Starts a new live log file, beginning with `header`. */
     begin(header: string): void

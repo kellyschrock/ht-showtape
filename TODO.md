@@ -9,14 +9,14 @@
   The editor makes, opens and checks them on the Production tab. Still to
   do: playing one in the editor, and opening a `.production` from the file
   manager.
-- **Generate Installation wizard.** Pick the platform (64-bit Pi, x86-64
-  Linux, later ESP32 or STM32 firmware) and the production, check it
-  (bitrate, servo IDs across shows, servo limits written, the moves between
-  shows), and save a bundle: the player built for that platform with Node
-  and its native modules inside, the shows, the production, `install.sh`
-  (copies to /opt, dialout, systemd unit, optionally a read-only root) and a
-  README. Later: updating from a USB stick, start triggers (GPIO, sensor,
-  show control), a ready-to-flash SD image.
+- **Generate Installation wizard.** Built (2026-11-19): Production tab,
+  Generate installation…, for 64-bit and 32-bit Pi and x86-64 Linux. The
+  target needs Node 20+ and internet once, for npm to fetch serialport and
+  koffi. Next: bundle Node and those native modules per platform, so installs
+  work offline (koffi's binaries are in per-platform @koromix packages; only
+  the build machine's own is installed). Not yet tried on a real Pi. Later:
+  updating from a USB stick, start triggers (GPIO, sensor, show control), a
+  ready-to-flash SD image, ESP32 and STM32 firmware.
 
 ## Name
 

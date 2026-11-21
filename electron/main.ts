@@ -1,9 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, screen, type Rectangle } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, screen, shell, type Rectangle } from 'electron'
 import { spawn } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { SerialLinkHost } from '../ht-servo/electron/serial-link'
+import { bundleFolderName, planBundle, type BundleShow, type InstallOptions } from '../src/install/bundle'
 
 // Bundled to CommonJS, so __dirname is the real one.
 const dirname = __dirname
@@ -304,6 +305,20 @@ async function chooseFile(kind: 'open' | 'save', defaultPath: string, what: File
   }
 }
 
+/** A folder to write into. Null when cancelled. */
+async function chooseFolder(title: string, dir: string): Promise<string | null> {
+  if (!mainWindow || choosing) return null
+  choosing = true
+  try {
+    const picked = await zenityFile([`--title=${title}`, '--directory', `--filename=${dir}${path.sep}`])
+    if (picked !== undefined) return picked
+    const result = await dialog.showOpenDialog(mainWindow, { title, defaultPath: dir, properties: ['openDirectory', 'createDirectory'] })
+    return result.canceled ? null : (result.filePaths[0] ?? null)
+  } finally {
+    choosing = false
+  }
+}
+
 /** Files to open, one or, with `multiple`, several. Null when cancelled. */
 async function chooseFiles(dir: string, what: FileKind, multiple: boolean): Promise<string[] | null> {
   if (!mainWindow || choosing) return null
@@ -456,6 +471,73 @@ ipcMain.handle(
     return { path: handOut(file) }
   },
 )
+
+// Installation bundles. The player is the one built beside the app: in a
+// package it is inside app.asar, which Electron's fs reads transparently,
+// so it is read and written rather than copied.
+const PLAYER = path.join(dirname, '..', 'dist-player', 'showtape-play.cjs')
+
+interface GenerateRequest {
+  name: string
+  loop: boolean
+  homeSpeed: number | null
+  shows: BundleShow[]
+  options: InstallOptions
+}
+
+function run(command: string, args: string[], cwd: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { cwd, stdio: ['ignore', 'ignore', 'pipe'] })
+    let err = ''
+    child.stderr.on('data', (chunk: Buffer) => (err += chunk.toString('utf8')))
+    child.on('error', reject)
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(err.trim() || `${command} exited with ${code}`))))
+  })
+}
+
+ipcMain.handle('install:generate', async (_event, request: GenerateRequest) => {
+  for (const s of request.shows) {
+    if (!handedOut.has(s.path)) throw new Error(`${s.name} was not opened through Motion Studio.`)
+  }
+  if (!existsSync(PLAYER)) throw new Error('The player has not been built. Run npm run build:player, then try again.')
+  const parent = await chooseFolder('Save the installation in', lastShowDir())
+  if (!parent || !mainWindow) return null
+  const folderName = bundleFolderName(request.name)
+  const folder = path.join(parent, folderName)
+  const archive = `${folder}.tar.gz`
+  if (existsSync(folder) || existsSync(archive)) {
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: 'Replace the installation?',
+      message: `${folderName} is already in ${parent}. Replace it?`,
+      buttons: ['Replace', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+    })
+    if (response !== 0) return null
+  }
+  const plan = planBundle({ ...request, playerPath: PLAYER, appVersion: app.getVersion(), builtAt: new Date() })
+  await rm(folder, { recursive: true, force: true })
+  await rm(archive, { force: true })
+  for (const f of plan) {
+    const to = path.join(folder, ...f.path.split('/'))
+    await mkdir(path.dirname(to), { recursive: true })
+    await writeFile(to, f.copyFrom != null ? await readFile(f.copyFrom) : (f.text ?? ''))
+    if (f.executable) await chmod(to, 0o755)
+  }
+  // A tarball keeps the scripts executable, which a zip or a FAT stick does not.
+  let packed: string | null = archive
+  try {
+    await run('tar', ['-czf', archive, folderName], parent)
+  } catch {
+    packed = null
+  }
+  return { folder, archive: packed, files: plan.length }
+})
+
+ipcMain.on('install:show', (_event, file: string) => {
+  if (typeof file === 'string' && path.isAbsolute(file)) shell.showItemInFolder(file)
+})
 
 // The pose library, one file for every show. Written synchronously, as the
 // settings are, so the last change before quitting is not cut off.
