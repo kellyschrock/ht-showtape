@@ -272,17 +272,32 @@ fi
 [ -n "$RUN_USER" ] && [ "$RUN_USER" != root ] || fail "name the user to run the player as: sudo bash install.sh --user NAME"
 id "$RUN_USER" >/dev/null 2>&1 || fail "there is no user called $RUN_USER"
 
+node_major() { "$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
+# The run-as user's default Node from nvm, which sudo does not see.
+nvm_node() {
+  sudo -u "$RUN_USER" -H bash -c '. "\${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null 2>&1 && nvm which default 2>/dev/null' 2>/dev/null | tail -n 1 || true
+}
 NODE="$(command -v node || true)"
-NODE_HELP="Install Node.js 22 first. On Raspberry Pi OS or Debian:
+if [ -z "$NODE" ] || [ "$(node_major "$NODE")" -lt 20 ]; then
+  CANDIDATE="$(nvm_node)"
+  if [ -n "$CANDIDATE" ] && [ -x "$CANDIDATE" ] && [ "$(node_major "$CANDIDATE")" -ge 20 ]; then NODE="$CANDIDATE"; fi
+fi
+NODE_HELP="Install Node.js 22 first, either system-wide (on Raspberry Pi OS or Debian):
   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
   sudo apt install -y nodejs
-(The nodejs in Debian 12's own packages is version 18, which is too old.
-Node installed with nvm is not seen under sudo, nor by the service: install
-it system-wide as above.)"
+or with nvm, as $RUN_USER, made the default:
+  nvm install 22 && nvm alias default 22
+(The nodejs in Debian 12's own packages is version 18, which is too old.)"
 [ -n "$NODE" ] || fail "Node.js is not installed. $NODE_HELP"
-NODE_MAJOR="$("$NODE" -p 'process.versions.node.split(".")[0]')"
+NODE_MAJOR="$(node_major "$NODE")"
 [ "$NODE_MAJOR" -ge 20 ] || fail "Node.js $("$NODE" --version) is too old; showtape-play needs 20 or later. $NODE_HELP"
-command -v npm >/dev/null || fail "npm is not installed. $NODE_HELP"
+NODE_BIN="$(dirname "$NODE")"
+[ -x "$NODE_BIN/npm" ] || command -v npm >/dev/null || fail "npm is not installed. $NODE_HELP"
+sudo -u "$RUN_USER" test -x "$NODE" || fail "$RUN_USER cannot run $NODE, so the service could not either. Install Node where $RUN_USER can reach it."
+echo "Using Node.js $("$NODE" --version) at $NODE."
+if [[ "$NODE" == */.nvm/* ]]; then
+  echo "That is nvm's: if you remove or replace that version, run install.sh again."
+fi
 
 if systemctl is-active --quiet "$SERVICE"; then
   echo "Stopping the player that is running now (the figure eases to rest)..."
@@ -295,9 +310,10 @@ rm -rf "$DIR/shows"
 cp -r "$HERE/shows" "$DIR/"
 cp "$HERE/showtape-play.cjs" "$HERE/production.production" "$HERE/package.json" "$HERE/play-once.sh" "$HERE/uninstall.sh" "$DIR/"
 chmod +x "$DIR/play-once.sh" "$DIR/uninstall.sh"
+sed -i "s|@NODE@|$NODE|" "$DIR/play-once.sh"
 
 echo "Fetching serialport and koffi (needs internet, once)..."
-if ! (cd "$DIR" && npm install --omit=dev --no-audit --no-fund --loglevel=error); then
+if ! (cd "$DIR" && PATH="$NODE_BIN:$PATH" npm install --omit=dev --no-audit --no-fund --loglevel=error); then
   fail "npm could not fetch serialport and koffi. Check this machine is online, then run install.sh again."
 fi
 chown -R "$RUN_USER": "$DIR"
@@ -386,7 +402,11 @@ if systemctl is-active --quiet "$SERVICE"; then
   echo "Stopping the service while this plays..."
   sudo systemctl stop "$SERVICE"
 fi
-node "$DIR/showtape-play.cjs" "$DIR/production.production" --once "$@"
+# The Node install.sh found, nvm's included; run from the bundle folder
+# itself, whichever node comes first.
+NODE='@NODE@'
+[[ -x "$NODE" ]] || NODE="$(command -v node)"
+"$NODE" "$DIR/showtape-play.cjs" "$DIR/production.production" --once "$@"
 CODE=$?
 if [ "$WAS_ACTIVE" = yes ]; then sudo systemctl start "$SERVICE"; fi
 exit $CODE
@@ -419,6 +439,8 @@ What the machine needs
 - Node.js 20 or later. On Raspberry Pi OS or Debian:
     curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
     sudo apt install -y nodejs
+  Or with nvm, as the user it runs as: nvm install 22 && nvm alias default 22
+  (install.sh finds nvm's default Node; reinstall if you change it).
 - Internet once, while installing, to fetch serialport and koffi.
 - The DPC-20 adapter on USB, and the servos on their own power supply,
   sharing only ground with the computer.
