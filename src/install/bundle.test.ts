@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -96,6 +96,53 @@ describe('the scripts', () => {
     // Just the line that sets it, run on its own.
     writeFileSync(path, `${sh.split('\n').find((l) => l.startsWith('RUN_USER='))}\nprintf %s "$RUN_USER"`)
     expect(execFileSync('bash', [path], { encoding: 'utf8' })).toBe("o'brien")
+  })
+})
+
+describe("install.sh's choice of Node", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bundle-node-'))
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  const script = (path: string, body: string) => {
+    writeFileSync(path, `#!/bin/bash\n${body}\n`)
+    chmodSync(path, 0o755)
+  }
+  // A node that answers the version questions install.sh asks.
+  const fakeNode = (path: string, major: number) =>
+    script(path, `case "$1" in -p) echo ${major} ;; --version) echo v${major}.0.0 ;; esac`)
+
+  // Stand-ins: sudo just runs the command, as root's sudo -u would; an old
+  // node first on the path, as Debian's 18; nvm's default, a newer one.
+  const bin = join(dir, 'bin')
+  const home = join(dir, 'home')
+  const nvmBin = join(home, '.nvm/versions/node/v22.0.0/bin')
+  mkdirSync(bin, { recursive: true })
+  mkdirSync(nvmBin, { recursive: true })
+  script(join(bin, 'sudo'), 'while [[ "$1" == -* ]]; do [[ "$1" == -u ]] && shift; shift; done; exec "$@"')
+  fakeNode(join(bin, 'node'), 18)
+  script(join(bin, 'npm'), 'true')
+  fakeNode(join(nvmBin, 'node'), 22)
+  script(join(nvmBin, 'npm'), 'true')
+  writeFileSync(join(home, '.nvm/nvm.sh'), `nvm() { echo "${join(nvmBin, 'node')}"; }`)
+
+  const choose = (pathDirs: string[]) => {
+    const sh = file(planBundle(input()), 'install.sh')!.text!.split('\n')
+    const from = sh.findIndex((l) => l.startsWith('node_major()'))
+    const to = sh.findIndex((l) => l.startsWith('echo "Using Node.js'))
+    const path = join(dir, 'choose.sh')
+    writeFileSync(path, ['fail() { echo "FAIL $*"; exit 1; }', 'RUN_USER=me', ...sh.slice(from, to), 'printf %s "$NODE"'].join('\n'))
+    const env = { PATH: [...pathDirs, '/usr/bin', '/bin'].join(':'), HOME: home }
+    return execFileSync('bash', [path], { encoding: 'utf8', env })
+  }
+
+  it("takes nvm's default when the node sudo sees is too old", () => {
+    expect(choose([bin])).toBe(join(nvmBin, 'node'))
+  })
+
+  it('takes the node on the path when it is new enough', () => {
+    expect(choose([nvmBin, bin])).toBe(join(nvmBin, 'node'))
+    fakeNode(join(bin, 'node'), 20)
+    expect(choose([bin])).toBe(join(bin, 'node'))
   })
 })
 

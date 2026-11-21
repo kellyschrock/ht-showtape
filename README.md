@@ -270,7 +270,8 @@ into a folder to copy to the figure's computer:
 The folder holds the player, copies of the shows, a production pointing at
 them, `install.sh`, `uninstall.sh`, `play-once.sh`, the systemd unit and a
 README. On the target, `sudo bash install.sh` checks it is the kind of
-machine the bundle was made for and that Node 20 or later is installed,
+machine the bundle was made for and that Node 20 or later is installed
+(system-wide, or nvm's default for the user it runs as),
 copies everything to `/opt/showtape`, fetches serialport and koffi with npm
 (so it needs internet once), adds the user to `dialout`, installs the
 `showtape-play` service, and asks before starting the figure. Installing
