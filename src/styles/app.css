@@ -859,6 +859,146 @@
   font-variant-numeric: tabular-nums;
 }
 
+.st-prodinstall {
+  width: 100%;
+  margin-bottom: var(--ht-space-2);
+}
+
+/* --------------------------------------------------------------------------
+   Generate installation
+   -------------------------------------------------------------------------- */
+
+.st-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--ht-space-4);
+  background: color-mix(in srgb, var(--ht-black) 55%, transparent);
+}
+.st-modal__card {
+  width: min(640px, 100%);
+  max-height: calc(100vh - 2 * var(--ht-space-4));
+  overflow: hidden;
+}
+.st-modal__body {
+  display: grid;
+  gap: var(--ht-space-3);
+  min-height: 260px;
+  overflow-y: auto;
+}
+.st-modal__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  padding-top: var(--ht-space-3);
+  border-top: 1px solid var(--ht-line);
+}
+.st-steps {
+  display: flex;
+  gap: var(--ht-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ht-ink-3);
+  font-size: var(--ht-size-sm);
+}
+.st-steps__item {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-1);
+}
+.st-steps__num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--ht-line-strong);
+  border-radius: 50%;
+  font-size: var(--ht-size-xs);
+}
+.st-steps__item--on {
+  color: var(--ht-ink);
+  font-weight: 600;
+}
+.st-steps__item--on .st-steps__num {
+  border-color: var(--ht-red);
+  background: var(--ht-red);
+  color: var(--ht-on-dark);
+}
+.st-steps__item--done .st-steps__num {
+  border-color: var(--ht-ok);
+  color: var(--ht-ok);
+}
+.st-platforms {
+  display: grid;
+  gap: var(--ht-space-2);
+}
+.st-platform {
+  display: grid;
+  gap: 2px;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  border: 1px solid var(--ht-line);
+  border-radius: var(--ht-radius-sm);
+  background: transparent;
+  color: var(--ht-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.st-platform:hover:not(:disabled) {
+  background: var(--ht-surface-2);
+}
+.st-platform:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.st-platform--on {
+  border-color: var(--ht-gold);
+  background: color-mix(in srgb, var(--ht-gold) 12%, transparent);
+}
+.st-platform__label {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  font-weight: 600;
+}
+.st-platform__hint {
+  color: var(--ht-ink-3);
+  font-size: var(--ht-size-sm);
+}
+.st-review {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--ht-space-1) var(--ht-space-3);
+  margin: 0;
+  font-size: var(--ht-size-sm);
+}
+.st-review dt {
+  color: var(--ht-ink-3);
+}
+.st-review dd {
+  margin: 0;
+}
+.st-review__files {
+  font-size: var(--ht-size-sm);
+}
+.st-review__files ul {
+  margin: var(--ht-space-1) 0 0;
+  padding-left: var(--ht-space-4);
+}
+.st-commands {
+  margin: 0;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  overflow-x: auto;
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-surface-2);
+  font-family: var(--ht-font-mono);
+  font-size: var(--ht-size-sm);
+  user-select: text;
+}
+
 /* --------------------------------------------------------------------------
    Poses panel
    -------------------------------------------------------------------------- */
