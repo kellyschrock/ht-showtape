@@ -3,7 +3,16 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { bundleFolderName, DEFAULT_OPTIONS, planBundle, PLAYER_DEPENDENCIES, safeName, type BundleInput } from './bundle'
+import {
+  bundleFolderName,
+  DEFAULT_OPTIONS,
+  offlineRuntime,
+  planBundle,
+  PLATFORMS,
+  PLAYER_DEPENDENCIES,
+  safeName,
+  type BundleInput,
+} from './bundle'
 
 function input(patch: Partial<BundleInput> = {}): BundleInput {
   return {
@@ -17,6 +26,8 @@ function input(patch: Partial<BundleInput> = {}): BundleInput {
     ],
     options: DEFAULT_OPTIONS,
     playerPath: '/app/dist-player/showtape-play.cjs',
+    nodeArchivePath: '/cache/node-v22-linux-arm64.tar.gz',
+    modulesArchivePath: '/app/dist-player/modules/pi-arm64.tar.gz',
     appVersion: '0.1.0',
     builtAt: new Date('2026-11-19T22:00:00Z'),
     ...patch,
@@ -64,6 +75,25 @@ describe('planBundle', () => {
     expect(ro('linux-x64', true)).toBe(false)
   })
 
+  it('carries Node.js and the libraries offline, and fetches them online', () => {
+    const offline = planBundle(input())
+    expect(file(offline, 'runtime/node-v22.23.5-linux-arm64.tar.gz')!.copyFrom).toBe('/cache/node-v22-linux-arm64.tar.gz')
+    expect(file(offline, 'runtime/node_modules.tar.gz')!.copyFrom).toBe('/app/dist-player/modules/pi-arm64.tar.gz')
+    const sh = file(offline, 'install.sh')!.text!
+    expect(sh).not.toContain('npm install')
+    expect(sh).toContain(offlineRuntime('pi-arm64')!.nodeSha256)
+    expect(file(offline, 'README.txt')!.text).toContain('no internet')
+
+    const online = planBundle(input({ options: { ...DEFAULT_OPTIONS, offline: false } }))
+    expect(online.some((f) => f.path.startsWith('runtime/'))).toBe(false)
+    expect(file(online, 'install.sh')!.text).toContain('npm install')
+  })
+
+  it('has an offline runtime for every platform it can install on', () => {
+    for (const p of PLATFORMS) expect(offlineRuntime(p.id) != null).toBe(p.ready)
+    expect(offlineRuntime('pi-armhf')!.nodeArchive).toBe('node-v22.23.5-linux-armv7l.tar.gz')
+  })
+
   it('checks the machine is the one it was made for', () => {
     const sh = file(planBundle(input({ options: { ...DEFAULT_OPTIONS, platform: 'linux-x64' } })), 'install.sh')!.text!
     expect(sh).toContain('MACHINES=(x86_64)')
@@ -75,12 +105,14 @@ describe('the scripts', () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   const awkward = input({ name: `Bob's "lobby" $HOME \`x\``, options: { ...DEFAULT_OPTIONS, user: "o'brien", readOnly: true } })
-  for (const name of ['install.sh', 'uninstall.sh', 'play-once.sh']) {
-    it(`${name} is valid bash, whatever the production is called`, () => {
-      const path = join(dir, name)
-      writeFileSync(path, file(planBundle(awkward), name)!.text!)
-      expect(() => execFileSync('bash', ['-n', path])).not.toThrow()
-    })
+  for (const offline of [true, false]) {
+    for (const name of ['install.sh', 'uninstall.sh', 'play-once.sh']) {
+      it(`${name} is valid bash, ${offline ? 'offline' : 'online'}, whatever the production is called`, () => {
+        const path = join(dir, name)
+        writeFileSync(path, file(planBundle({ ...awkward, options: { ...awkward.options, offline } }), name)!.text!)
+        expect(() => execFileSync('bash', ['-n', path])).not.toThrow()
+      })
+    }
   }
 
   it('install.sh explains itself without needing root', () => {
@@ -126,7 +158,7 @@ describe("install.sh's choice of Node", () => {
   writeFileSync(join(home, '.nvm/nvm.sh'), `nvm() { echo "${join(nvmBin, 'node')}"; }`)
 
   const choose = (pathDirs: string[]) => {
-    const sh = file(planBundle(input()), 'install.sh')!.text!.split('\n')
+    const sh = file(planBundle(input({ options: { ...DEFAULT_OPTIONS, offline: false } })), 'install.sh')!.text!.split('\n')
     const from = sh.findIndex((l) => l.startsWith('node_major()'))
     const to = sh.findIndex((l) => l.startsWith('echo "Using Node.js'))
     const path = join(dir, 'choose.sh')

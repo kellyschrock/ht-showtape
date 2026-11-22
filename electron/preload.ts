@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('showtape', {
     save: (text: string) => ipcRenderer.send('poses:save', text),
   },
   install: {
+    prepare: (platform: string) => ipcRenderer.invoke('install:prepare', platform),
     generate: (request: unknown) => ipcRenderer.invoke('install:generate', request),
     show: (path: string) => ipcRenderer.send('install:show', path),
   },

@@ -1,10 +1,19 @@
-import { app, BrowserWindow, dialog, ipcMain, screen, shell, type Rectangle } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, screen, shell, type Rectangle } from 'electron'
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { SerialLinkHost } from '../ht-servo/electron/serial-link'
-import { bundleFolderName, planBundle, type BundleShow, type InstallOptions } from '../src/install/bundle'
+import {
+  bundleFolderName,
+  NODE_VERSION,
+  offlineRuntime,
+  planBundle,
+  type BundleShow,
+  type InstallOptions,
+  type PlatformId,
+} from '../src/install/bundle'
 
 // Bundled to CommonJS, so __dirname is the real one.
 const dirname = __dirname
@@ -476,6 +485,55 @@ ipcMain.handle(
 // package it is inside app.asar, which Electron's fs reads transparently,
 // so it is read and written rather than copied.
 const PLAYER = path.join(dirname, '..', 'dist-player', 'showtape-play.cjs')
+/** serialport and koffi packed per platform by scripts/build-player-modules.mjs. */
+const MODULES = path.join(dirname, '..', 'dist-player', 'modules')
+/** Node.js archives fetched for offline bundles, kept for the next one. */
+const RUNTIMES = path.join(app.getPath('userData'), 'runtimes')
+
+const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex')
+const OFFLINE_HINT = 'Or untick "Needs no internet" in Setup, so the machine fetches it while installing.'
+
+/**
+ * Node.js's own archive for an offline bundle: downloaded from nodejs.org
+ * the first time, checked against the checksum pinned in runtime.json, and
+ * kept for every bundle after.
+ */
+async function nodeArchive(platform: PlatformId): Promise<string> {
+  const runtime = offlineRuntime(platform)
+  if (!runtime) throw new Error('There is no offline runtime for this platform.')
+  const file = path.join(RUNTIMES, runtime.nodeArchive)
+  if (existsSync(file) && sha256(await readFile(file)) === runtime.nodeSha256) return file
+  let data: Buffer
+  try {
+    const response = await net.fetch(runtime.nodeUrl)
+    if (!response.ok) throw new Error(`nodejs.org answered ${response.status}`)
+    data = Buffer.from(await response.arrayBuffer())
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error)
+    throw new Error(`Could not download Node.js ${NODE_VERSION} (${why}). This computer needs to be online the first time. ${OFFLINE_HINT}`, {
+      cause: error,
+    })
+  }
+  if (sha256(data) !== runtime.nodeSha256) throw new Error(`The Node.js download was not the file expected (its checksum differs). Try again. ${OFFLINE_HINT}`)
+  await mkdir(RUNTIMES, { recursive: true })
+  await writeFile(`${file}.part`, data)
+  await rename(`${file}.part`, file)
+  return file
+}
+
+function modulesArchive(platform: PlatformId): string {
+  const file = path.join(MODULES, `${platform}.tar.gz`)
+  if (!existsSync(file)) throw new Error(`The serial port libraries for offline installations have not been built. Run npm run build:player while online. ${OFFLINE_HINT}`)
+  return file
+}
+
+// Fetches what an offline bundle needs before the folder is asked for, so
+// the wait, the first time, comes with the wizard saying what it is doing.
+ipcMain.handle('install:prepare', async (_event, platform: PlatformId) => {
+  if (!offlineRuntime(platform)) return
+  modulesArchive(platform)
+  await nodeArchive(platform)
+})
 
 interface GenerateRequest {
   name: string
@@ -516,7 +574,15 @@ ipcMain.handle('install:generate', async (_event, request: GenerateRequest) => {
     })
     if (response !== 0) return null
   }
-  const plan = planBundle({ ...request, playerPath: PLAYER, appVersion: app.getVersion(), builtAt: new Date() })
+  const offline = request.options.offline && offlineRuntime(request.options.platform) != null
+  const plan = planBundle({
+    ...request,
+    playerPath: PLAYER,
+    nodeArchivePath: offline ? await nodeArchive(request.options.platform) : '',
+    modulesArchivePath: offline ? modulesArchive(request.options.platform) : '',
+    appVersion: app.getVersion(),
+    builtAt: new Date(),
+  })
   await rm(folder, { recursive: true, force: true })
   await rm(archive, { force: true })
   for (const f of plan) {
