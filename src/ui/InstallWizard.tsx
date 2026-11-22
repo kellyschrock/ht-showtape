@@ -3,6 +3,8 @@ import {
   bundleFolderName,
   DEFAULT_OPTIONS,
   INSTALL_DIR,
+  NODE_VERSION,
+  offlineRuntime,
   planBundle,
   platformOf,
   PLATFORMS,
@@ -54,10 +56,12 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
   const editor = { path: useShow((s) => s.path), dirty: useShow((s) => s.dirty), name: useShow((s) => s.show.name) }
   const [step, setStep] = useState<Step>('platform')
   const [options, setOptions] = useState<InstallOptions>(remembered)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<null | 'fetching' | 'saving'>(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{ folder: string; archive: string | null; files: number } | null>(null)
   const platform = platformOf(options.platform)
+  const canOffline = offlineRuntime(options.platform) != null
+  const offline = options.offline && canOffline
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -85,6 +89,8 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
         shows: shows.map(({ path, name, gapMs }) => ({ path, name, gapMs })),
         options,
         playerPath: '',
+        nodeArchivePath: '',
+        modulesArchivePath: '',
         appVersion: '',
         builtAt: new Date(),
       }),
@@ -98,10 +104,14 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
   const generate = async () => {
     const api = window.showtape
     if (!api) return
-    setBusy(true)
     setError(null)
     try {
       remember(options)
+      if (offline) {
+        setBusy('fetching')
+        await api.install.prepare(options.platform)
+      }
+      setBusy('saving')
       const done = await api.install.generate({
         name: p.production.name,
         loop: p.production.loop,
@@ -116,7 +126,7 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
     } catch (e) {
       setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -129,7 +139,7 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
           <h2 id="install-title" className="ht-card__title">
             Generate installation: {p.production.name || 'Untitled production'}
           </h2>
-          <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" aria-label="Close" disabled={busy} onClick={onClose}>
+          <button type="button" className="ht-btn ht-btn--sm ht-btn--ghost" aria-label="Close" disabled={busy != null} onClick={onClose}>
             ✕
           </button>
         </header>
@@ -196,6 +206,17 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
                   <span>Play at every boot</span>
                 </span>
               </Field>
+              {canOffline ? (
+                <Field
+                  label="Internet"
+                  hint={`Carries Node.js ${NODE_VERSION} and the serial port libraries built for the machine, about 60 MB, so it needs nothing installed. Untick for a smaller bundle: the machine then needs Node.js 20 or later, and internet while installing.`}
+                >
+                  <span className="ht-row">
+                    <input type="checkbox" checked={options.offline} onChange={(e) => set({ offline: e.target.checked })} />
+                    <span>Needs no internet</span>
+                  </span>
+                </Field>
+              ) : null}
               {platform.pi ? (
                 <Field
                   label="Read-only"
@@ -244,6 +265,8 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
                 <dd>{options.user ?? 'whoever runs sudo'}</dd>
                 <dt>Adapter</dt>
                 <dd>{options.port ?? 'found by itself'}</dd>
+                <dt>Installing</dt>
+                <dd>{offline ? `needs no internet; Node.js ${NODE_VERSION} included` : 'needs Node.js 20 or later, and internet'}</dd>
                 <dt>At boot</dt>
                 <dd>
                   {options.startAtBoot ? 'plays' : 'started by hand'}
@@ -261,8 +284,10 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
                 </ul>
               </details>
               <p className="ht-hint">
-                The machine needs Node.js 20 or later, and internet once while installing, to fetch the serial port library. Set each
-                servo&apos;s own limits first (Channel tab, Write to servo): they protect the figure whatever drives it.
+                {offline
+                  ? `The first offline bundle downloads Node.js ${NODE_VERSION} for ${platform.label} from nodejs.org, so this computer needs to be online once; it is kept for the next. `
+                  : 'The machine needs Node.js 20 or later, and internet once while installing, to fetch the serial port libraries. '}
+                Set each servo&apos;s own limits first (Channel tab, Write to servo): they protect the figure whatever drives it.
               </p>
               {error ? <div className="ht-banner ht-banner--bad">{error}</div> : null}
             </>
@@ -304,7 +329,7 @@ sudo bash install.sh`}
             </>
           ) : (
             <>
-              <button type="button" className="ht-btn ht-btn--ghost" disabled={index === 0 || busy} onClick={() => setStep(STEPS[index - 1]!.id)}>
+              <button type="button" className="ht-btn ht-btn--ghost" disabled={index === 0 || busy != null} onClick={() => setStep(STEPS[index - 1]!.id)}>
                 Back
               </button>
               <span className="ht-spacer" />
@@ -312,11 +337,11 @@ sudo bash install.sh`}
                 <button
                   type="button"
                   className="ht-btn ht-btn--primary"
-                  disabled={busy || check.problems.length > 0}
+                  disabled={busy != null || check.problems.length > 0}
                   title={check.problems.length > 0 ? 'Fix the problems above first' : 'Choose a folder and save the installation there'}
                   onClick={() => void generate()}
                 >
-                  {busy ? 'Saving…' : 'Save installation…'}
+                  {busy === 'fetching' ? `Getting Node.js ${NODE_VERSION}…` : busy === 'saving' ? 'Saving…' : 'Save installation…'}
                 </button>
               ) : (
                 <button type="button" className="ht-btn ht-btn--primary" disabled={!platform.ready} onClick={() => setStep(STEPS[index + 1]!.id)}>

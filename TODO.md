@@ -10,13 +10,12 @@
   do: playing one in the editor, and opening a `.production` from the file
   manager.
 - **Generate Installation wizard.** Built (2026-11-19): Production tab,
-  Generate installation…, for 64-bit and 32-bit Pi and x86-64 Linux. The
-  target needs Node 20+ and internet once, for npm to fetch serialport and
-  koffi. Next: bundle Node and those native modules per platform, so installs
-  work offline (koffi's binaries are in per-platform @koromix packages; only
-  the build machine's own is installed). Not yet tried on a real Pi. Later:
-  updating from a USB stick, start triggers (GPIO, sensor, show control), a
-  ready-to-flash SD image, ESP32 and STM32 firmware.
+  Generate installation…, for 64-bit and 32-bit Pi and x86-64 Linux. Worked
+  on a real Pi 4 (2026-11-20), including power loss. Offline bundles
+  (2026-11-22) carry Node 22 and the per-platform serialport and koffi, so the
+  target needs nothing; not yet tried on a Pi. Later: updating from a USB
+  stick, start triggers (GPIO, sensor, show control), a ready-to-flash SD
+  image, ESP32 and STM32 firmware.
 
 ## Name
 

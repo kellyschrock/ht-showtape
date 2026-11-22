@@ -260,8 +260,9 @@ into a folder to copy to the figure's computer:
 1. **Platform:** Raspberry Pi with a 64-bit or 32-bit OS, or an x86-64 Linux
    PC. ESP32 and STM32 firmware are listed as planned.
 2. **Setup:** the user to run as (blank: whoever runs sudo), the adapter's
-   port (blank: found by itself), whether to play at every boot, and, on a
-   Pi, whether to offer a read-only system.
+   port (blank: found by itself), whether to play at every boot, whether it
+   needs internet to install, and, on a Pi, whether to offer a read-only
+   system.
 3. **Review:** the production's checks, a warning if a show in it has
    unsaved changes in the editor, and the files that go in.
 4. **Save:** pick a folder. It writes `<name>-installation/` and
@@ -270,15 +271,30 @@ into a folder to copy to the figure's computer:
 The folder holds the player, copies of the shows, a production pointing at
 them, `install.sh`, `uninstall.sh`, `play-once.sh`, the systemd unit and a
 README. On the target, `sudo bash install.sh` checks it is the kind of
-machine the bundle was made for and that Node 20 or later is installed
-(system-wide, or nvm's default for the user it runs as),
-copies everything to `/opt/showtape`, fetches serialport and koffi with npm
-(so it needs internet once), adds the user to `dialout`, installs the
-`showtape-play` service, and asks before starting the figure. Installing
-another bundle replaces it.
+machine the bundle was made for, copies everything to `/opt/showtape`, adds
+the user to `dialout`, installs the `showtape-play` service, and asks before
+starting the figure. Installing another bundle replaces it.
 
-`npm run dev:electron` and `npm start` build the player the bundle copies;
-the packaged app carries it inside.
+**Offline** (the default, "Needs no internet"): the bundle also carries
+Node.js 22 (`runtime/node-v…-linux-<arch>.tar.gz`, as published on
+nodejs.org) and serialport and koffi built for the target
+(`runtime/node_modules.tar.gz`), about 60 MB in all. `install.sh` checks Node
+against its published checksum, tries it, and only then replaces anything;
+the target needs nothing installed and no internet. Node is downloaded once
+per platform by Motion Studio, checked against the checksum pinned in
+`src/install/runtime.json`, and kept in the settings folder under
+`runtimes/`, so the computer making the first bundle for a platform needs to
+be online.
+
+**Online**: smaller. The target needs Node 20 or later (system-wide, or
+nvm's default for the user it runs as), and `install.sh` fetches serialport
+and koffi with npm, so it needs internet once.
+
+`npm run build:player` (run by `npm run dev:electron` and `npm start`) builds
+the player and, the first time, fetches serialport and koffi for each
+platform with npm and packs them into `dist-player/modules/`. The packaged
+app carries both. To move to a newer Node, change the version and checksums
+in `src/install/runtime.json`.
 
 ## Installing on Linux
 

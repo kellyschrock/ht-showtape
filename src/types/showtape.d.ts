@@ -30,6 +30,11 @@ export interface ShowtapeBridge {
   }
   install: {
     /**
+     * Gets what an offline bundle carries for the platform ready: Node.js
+     * is downloaded the first time and kept. Throws, saying why, if it cannot.
+     */
+    prepare(platform: import('../install/bundle').PlatformId): Promise<void>
+    /**
      * Asks for a folder and writes the installation bundle into it, as a
      * folder and a .tar.gz beside it. Null when cancelled. The archive is
      * null if tar could not make it.

@@ -8,10 +8,14 @@
  * file each is copied from, and the main process writes them. So the plan,
  * and every script in it, can be tested as text.
  *
- * The target needs Node 20 or later and, once, internet: install.sh fetches
- * serialport and koffi with npm, as their native parts are built per
- * platform. Bundling those, and Node, for offline installs is the next step.
+ * An offline bundle, the default, also carries Node.js and the native
+ * libraries (serialport and koffi) built for the target, so the machine
+ * needs nothing installed and no internet. An online one is smaller: the
+ * target needs Node 20 or later, and install.sh fetches the libraries with
+ * npm.
  */
+
+import runtime from './runtime.json'
 
 export type PlatformId = 'pi-arm64' | 'pi-armhf' | 'linux-x64' | 'esp32' | 'stm32'
 
@@ -73,6 +77,23 @@ export function platformOf(id: PlatformId): Platform {
   return PLATFORMS.find((p) => p.id === id)!
 }
 
+/** The Node.js an offline bundle carries. */
+export const NODE_VERSION = runtime.node.version
+
+type Target = (typeof runtime.targets)[keyof typeof runtime.targets]
+
+/** What an offline bundle carries for a platform; null where it cannot be made. */
+export function offlineRuntime(id: PlatformId): { nodeArchive: string; nodeSha256: string; nodeUrl: string } | null {
+  const target = (runtime.targets as Record<string, Target | undefined>)[id]
+  if (!target) return null
+  const nodeArchive = `node-v${NODE_VERSION}-linux-${target.nodeArch}.tar.gz`
+  return {
+    nodeArchive,
+    nodeSha256: (runtime.node.sha256 as Record<string, string>)[target.nodeArch]!,
+    nodeUrl: `https://nodejs.org/dist/v${NODE_VERSION}/${nodeArchive}`,
+  }
+}
+
 /** The versions the player was built and tested against, as in package.json. */
 export const PLAYER_DEPENDENCIES = { serialport: '13.0.0', koffi: '3.3.2' } as const
 
@@ -89,9 +110,18 @@ export interface InstallOptions {
   startAtBoot: boolean
   /** Offer to make a Pi's system read-only, so pulling the power cannot corrupt it. */
   readOnly: boolean
+  /** Carry Node.js and the libraries, so installing needs no internet. */
+  offline: boolean
 }
 
-export const DEFAULT_OPTIONS: InstallOptions = { platform: 'pi-arm64', user: null, port: null, startAtBoot: true, readOnly: false }
+export const DEFAULT_OPTIONS: InstallOptions = {
+  platform: 'pi-arm64',
+  user: null,
+  port: null,
+  startAtBoot: true,
+  readOnly: false,
+  offline: true,
+}
 
 export interface BundleShow {
   /** Where the show file is now. */
@@ -108,6 +138,9 @@ export interface BundleInput {
   options: InstallOptions
   /** The built player, showtape-play.cjs. */
   playerPath: string
+  /** For an offline bundle: Node.js's own archive for the platform, and the libraries packed for it. */
+  nodeArchivePath: string
+  modulesArchivePath: string
   appVersion: string
   builtAt: Date
 }
@@ -165,8 +198,14 @@ export function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 
+/** The offline runtime this bundle carries, or null for one that fetches it. */
+function offlineOf(options: InstallOptions) {
+  return options.offline ? offlineRuntime(options.platform) : null
+}
+
 export function planBundle(input: BundleInput): BundleFile[] {
   const files = showFiles(input.shows)
+  const offline = offlineOf(input.options)
   const production = {
     format: 'hitec-showtape-production',
     version: 1,
@@ -183,6 +222,12 @@ export function planBundle(input: BundleInput): BundleFile[] {
   }
   return [
     { path: 'showtape-play.cjs', copyFrom: input.playerPath },
+    ...(offline
+      ? [
+          { path: `runtime/${offline.nodeArchive}`, copyFrom: input.nodeArchivePath },
+          { path: 'runtime/node_modules.tar.gz', copyFrom: input.modulesArchivePath },
+        ]
+      : []),
     ...[...files].map(([from, to]) => ({ path: to, copyFrom: from })),
     { path: 'production.production', text: JSON.stringify(production, null, 2) + '\n' },
     { path: 'package.json', text: JSON.stringify(pkg, null, 2) + '\n' },
@@ -228,6 +273,7 @@ export function installScript(input: BundleInput): string {
   const platform = platformOf(input.options.platform)
   const machines = platform.machines.join(' ')
   const offerReadOnly = platform.pi && input.options.readOnly
+  const offline = offlineOf(input.options)
   return `#!/bin/bash
 # Installs "${input.name.replace(/["\\$`\r\n]/g, '')}" to play on this machine with showtape-play.
 # Made by Motion Studio ${input.appVersion} on ${input.builtAt.toISOString().slice(0, 10)}, for ${platform.label}.
@@ -272,7 +318,24 @@ fi
 [ -n "$RUN_USER" ] && [ "$RUN_USER" != root ] || fail "name the user to run the player as: sudo bash install.sh --user NAME"
 id "$RUN_USER" >/dev/null 2>&1 || fail "there is no user called $RUN_USER"
 
-node_major() { "$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
+${
+  offline
+    ? `# This bundle carries its own Node.js and libraries, so needs no internet.
+NODE_ARCHIVE="$HERE/runtime/${offline?.nodeArchive}"
+[ -f "$NODE_ARCHIVE" ] && [ -f "$HERE/runtime/node_modules.tar.gz" ] || fail "the runtime folder is missing from the bundle. Copy the whole folder across."
+if command -v sha256sum >/dev/null; then
+  echo "${offline?.nodeSha256}  $NODE_ARCHIVE" | sha256sum -c --status || fail "$NODE_ARCHIVE is damaged. Copy the bundle across again."
+fi
+# Tried here first, so a bundle for another machine stops before anything is replaced.
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+tar -xzf "$NODE_ARCHIVE" -C "$STAGE" --strip-components=1 --no-same-owner \\
+  "${offline?.nodeArchive.replace(/\.tar\.gz$/, '')}/bin/node" "${offline?.nodeArchive.replace(/\.tar\.gz$/, '')}/LICENSE"
+"$STAGE/bin/node" --version >/dev/null 2>&1 || fail "the Node.js in this bundle does not run on this machine ($MACHINE). Make a bundle for it in Motion Studio."
+NODE="$DIR/node/bin/node"
+
+`
+    : `node_major() { "$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
 # The run-as user's default Node from nvm, which sudo does not see.
 nvm_node() {
   sudo -u "$RUN_USER" -H bash -c '. "\${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null 2>&1 && nvm which default 2>/dev/null' 2>/dev/null | tail -n 1 || true
@@ -299,7 +362,8 @@ if [[ "$NODE" == */.nvm/* ]]; then
   echo "That is nvm's: if you remove or replace that version, run install.sh again."
 fi
 
-if systemctl is-active --quiet "$SERVICE"; then
+`
+}if systemctl is-active --quiet "$SERVICE"; then
   echo "Stopping the player that is running now (the figure eases to rest)..."
   systemctl stop "$SERVICE"
 fi
@@ -312,10 +376,20 @@ cp "$HERE/showtape-play.cjs" "$HERE/production.production" "$HERE/package.json" 
 chmod +x "$DIR/play-once.sh" "$DIR/uninstall.sh"
 sed -i "s|@NODE@|$NODE|" "$DIR/play-once.sh"
 
+${
+  offline
+    ? `echo "Unpacking Node.js ${NODE_VERSION} and the libraries..."
+rm -rf "$DIR/node" "$DIR/node_modules"
+chmod 755 "$STAGE"
+mv "$STAGE" "$DIR/node"
+tar -xzf "$HERE/runtime/node_modules.tar.gz" -C "$DIR" --no-same-owner
+echo "Using Node.js $("$NODE" --version), carried in the bundle."`
+    : `rm -rf "$DIR/node"
 echo "Fetching serialport and koffi (needs internet, once)..."
 if ! (cd "$DIR" && PATH="$NODE_BIN:$PATH" npm install --omit=dev --no-audit --no-fund --loglevel=error); then
   fail "npm could not fetch serialport and koffi. Check this machine is online, then run install.sh again."
-fi
+fi`
+}
 chown -R "$RUN_USER": "$DIR"
 
 usermod -aG dialout "$RUN_USER"
@@ -415,6 +489,7 @@ exit $CODE
 
 function readme(input: BundleInput, files: Map<string, string>): string {
   const platform = platformOf(input.options.platform)
+  const offline = offlineOf(input.options)
   const folder = bundleFolderName(input.name)
   const list = input.shows
     .map((s, i) => `  ${i + 1}. ${s.name} (${files.get(s.path)})${s.gapMs > 0 ? `, then ${s.gapMs / 1000} s` : ''}`)
@@ -436,12 +511,17 @@ At boot: ${input.options.startAtBoot ? 'plays' : 'does not start'}
 What the machine needs
 ----------------------
 - ${platform.label}${platform.pi ? ' (Raspberry Pi OS, Debian based)' : ', running Debian or Ubuntu'}.
-- Node.js 20 or later. On Raspberry Pi OS or Debian:
+${
+    offline
+      ? `- Nothing else installed, and no internet: this bundle carries Node.js
+  ${NODE_VERSION} and the serial port libraries, installed beside the player.`
+      : `- Node.js 20 or later. On Raspberry Pi OS or Debian:
     curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
     sudo apt install -y nodejs
   Or with nvm, as the user it runs as: nvm install 22 && nvm alias default 22
   (install.sh finds nvm's default Node; reinstall if you change it).
-- Internet once, while installing, to fetch serialport and koffi.
+- Internet once, while installing, to fetch serialport and koffi.`
+  }
 - The DPC-20 adapter on USB, and the servos on their own power supply,
   sharing only ground with the computer.
 

@@ -1,0 +1,16 @@
+{
+  "comment": "What an offline installation carries. Node 22 is the newest line with 32-bit ARM builds. Checksums from https://nodejs.org/dist/v22.23.5/SHASUMS256.txt. Read by bundle.ts, electron/main.ts and scripts/build-player-modules.mjs.",
+  "node": {
+    "version": "22.23.5",
+    "sha256": {
+      "arm64": "8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3",
+      "armv7l": "02cd221808721481ba3edd8b51624a391b45357543b8144e6ff7aac35e1500ac",
+      "x64": "c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1"
+    }
+  },
+  "targets": {
+    "pi-arm64": { "nodeArch": "arm64", "npmCpu": "arm64" },
+    "pi-armhf": { "nodeArch": "armv7l", "npmCpu": "arm" },
+    "linux-x64": { "nodeArch": "x64", "npmCpu": "x64" }
+  }
+}

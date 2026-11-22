@@ -53,6 +53,7 @@
       "dist-electron/*.cjs",
       "dist-web/**/*",
       "dist-player/showtape-play.cjs",
+      "dist-player/modules/*.tar.gz",
       "build/window-icon.png",
       "!dist-web/**/*.map",
       "package.json"
