@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion Studio overview</title>
+<!--
+  An overview deck for Motion Studio, printed to docs/Motion-Studio-overview.pdf
+  by build.sh. One <section class="slide"> per 1280 x 720 page. Screenshots
+  in img/ are from the app itself, running with the simulated adapter.
+-->
+<style>
+@font-face { font-family: 'Acumin Pro'; src: url('../../ht-servo/src/assets/fonts/acumin-pro-400.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Acumin Pro'; src: url('../../ht-servo/src/assets/fonts/acumin-pro-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Acumin Pro'; src: url('../../ht-servo/src/assets/fonts/acumin-pro-700.woff2') format('woff2'); font-weight: 700; }
+
+:root {
+  --red: #f32735;
+  --red-deep: #c4151f;
+  --red-soft: #fde3e5;
+  --ink: #1b1b1e;
+  --ink-2: #55555b;
+  --ink-3: #82828a;
+  --paper: #ffffff;
+  --paper-2: #f4f5f8;
+  --line: #e2e4ea;
+  --night: #131417;
+  --night-2: #1c1d21;
+  --blue: #5b7cfa;
+  --green: #3fbf6b;
+  --amber: #e9b44c;
+}
+
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #888; }
+body { font-family: 'Acumin Pro', 'Segoe UI', system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.slide {
+  width: 1280px; height: 720px; position: relative; overflow: hidden;
+  background: var(--paper); page-break-after: always; break-after: page;
+  padding: 56px 64px 48px;
+  display: flex; flex-direction: column;
+}
+@media screen { .slide { margin: 24px auto; box-shadow: 0 4px 24px rgba(0,0,0,.25); } }
+
+/* Running chrome */
+.slide::after {
+  content: attr(data-n); position: absolute; right: 64px; bottom: 26px;
+  font-size: 13px; color: var(--ink-3); letter-spacing: .04em;
+}
+.slide .foot { position: absolute; left: 64px; bottom: 26px; font-size: 13px; color: var(--ink-3); letter-spacing: .04em; }
+.slide .bar { position: absolute; left: 0; top: 0; width: 100%; height: 6px; background: var(--red); }
+
+.kicker { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin: 0 0 10px; }
+h1 { font-size: 64px; line-height: 1; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 40px; line-height: 1.08; margin: 0 0 14px; font-weight: 700; letter-spacing: -.005em; }
+h3 { font-size: 20px; margin: 0 0 6px; font-weight: 700; }
+p { margin: 0; }
+.lede { font-size: 21px; line-height: 1.4; color: var(--ink-2); max-width: 900px; }
+ul.points { list-style: none; padding: 0; margin: 0; }
+ul.points li { position: relative; padding-left: 22px; font-size: 17px; line-height: 1.38; color: var(--ink-2); margin: 0 0 11px; }
+ul.points li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 8px; height: 8px; border-radius: 2px; background: var(--red); }
+ul.points li b { color: var(--ink); font-weight: 600; }
+ul.points.roomy li { font-size: 18.5px; margin-bottom: 19px; }
+ul.points.roomy li::before { top: 9px; }
+code { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: .88em; background: var(--paper-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+
+/* A screenshot, framed as the app window it came from */
+.shot { border-radius: 10px; overflow: hidden; background: var(--night); box-shadow: 0 18px 40px rgba(20, 22, 30, .22), 0 0 0 1px rgba(0,0,0,.25); }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.panel { border-radius: 8px; }
+.cap { font-size: 13px; color: var(--ink-3); margin-top: 8px; }
+
+.row { display: flex; gap: 40px; flex: 1; min-height: 0; }
+.col { display: flex; flex-direction: column; min-width: 0; }
+
+/* Cover */
+.cover { background: var(--night); color: #fff; padding: 72px 72px 0; }
+.cover::after { color: #6b6e78; }
+.cover .brand { display: flex; align-items: center; gap: 22px; }
+.cover .brand img { width: 84px; height: 84px; }
+.cover h1 { font-size: 76px; }
+.cover .sub { font-size: 26px; color: #b4b6be; margin-top: 10px; }
+.cover .tag { font-size: 20px; color: #e8e9ed; margin-top: 34px; max-width: 760px; line-height: 1.45; }
+.cover .hero { position: absolute; left: 150px; width: 1180px; top: 370px; height: 350px; overflow: hidden; border-radius: 10px 0 0 0; }
+.cover .hero .shot { box-shadow: none; border-radius: 10px 0 0 0; }
+.cover .glow { position: absolute; left: 150px; top: 370px; width: 1180px; height: 350px; border-radius: 10px 0 0 0; box-shadow: 0 -10px 60px rgba(243, 39, 53, .22), 0 0 0 1px rgba(255,255,255,.1); }
+.cover .date { position: absolute; right: 72px; top: 84px; font-size: 15px; color: #8a8d96; letter-spacing: .08em; text-transform: uppercase; }
+
+/* Screenshot on top, points in a row beneath */
+.stack { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 4px; }
+.stack .shot { align-self: center; }
+.grid-points { display: grid; gap: 26px; margin-top: 20px; }
+.grid-points.c3 { grid-template-columns: repeat(3, 1fr); }
+.grid-points.c4 { grid-template-columns: repeat(4, 1fr); }
+.grid-points div { font-size: 15px; line-height: 1.4; color: var(--ink-2); border-top: 2px solid var(--red); padding-top: 10px; }
+.grid-points b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 3px; }
+
+/* Facts row */
+.specs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: auto; margin-bottom: 30px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.specs div { padding: 16px 20px; border-left: 1px solid var(--line); }
+.specs div:first-child { border-left: 0; }
+.specs b { display: block; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 5px; }
+.specs span { font-size: 16px; color: var(--ink); font-weight: 600; line-height: 1.35; }
+
+/* Three pillars */
+.pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 30px; }
+.pillar { background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 26px 26px 22px; }
+.pillar .num { width: 38px; height: 38px; border-radius: 10px; background: var(--red); color: #fff; font-weight: 700; font-size: 19px; display: grid; place-items: center; margin-bottom: 16px; }
+.pillar h3 { font-size: 24px; margin-bottom: 10px; }
+.pillar p { font-size: 16.5px; line-height: 1.45; color: var(--ink-2); }
+.strip { margin-top: 30px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink-2); flex-wrap: wrap; }
+.strip span.step { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-weight: 600; color: var(--ink); }
+.strip span.arrow { color: var(--red); font-weight: 700; }
+
+/* Badges */
+.badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.badge { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 11px; border: 1px solid var(--line); color: var(--ink-2); background: #fff; }
+.badge.red { border-color: #f6b3b8; background: var(--red-soft); color: var(--red-deep); }
+
+/* Callout */
+.callout { border-left: 4px solid var(--red); background: var(--paper-2); padding: 14px 18px; border-radius: 0 8px 8px 0; font-size: 16px; line-height: 1.45; color: var(--ink-2); }
+.callout b { color: var(--ink); }
+
+/* Status board */
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 18px; align-items: start; }
+.board .list { background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 22px 26px; }
+.board h3 { display: flex; align-items: center; gap: 10px; font-size: 21px; margin-bottom: 14px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.board ul { list-style: none; padding: 0; margin: 0; }
+.board li { font-size: 16px; line-height: 1.35; color: var(--ink-2); padding: 7px 0; border-top: 1px solid var(--line); }
+.board li:first-child { border-top: 0; }
+.board li b { color: var(--ink); font-weight: 600; }
+
+/* Closing */
+.closing { background: var(--night); color: #fff; justify-content: center; }
+.closing::after { color: #6b6e78; }
+.closing h2 { font-size: 52px; }
+.closing .lede { color: #b4b6be; }
+.closing .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 46px; }
+.closing .fact { border-top: 3px solid var(--red); padding-top: 14px; }
+.closing .fact b { display: block; font-size: 30px; margin-bottom: 6px; }
+.closing .fact span { font-size: 15px; color: #b4b6be; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section class="slide cover" data-n="">
+  <div class="date">Overview · November 2026</div>
+  <div class="brand">
+    <img src="../../build/icon.svg" alt="">
+    <div>
+      <h1>Motion Studio</h1>
+      <div class="sub">A show editor for Hitec CAN servos</div>
+    </div>
+  </div>
+  <p class="tag">Build a figure's moves on a timeline, the way you would cut audio or video. Watch them play on screen, drive the real servos as you edit, then send the finished show to a Raspberry Pi that plays it at every boot.</p>
+  <div class="glow"></div><div class="hero"><div class="shot"><img src="img/hero.jpg" alt="The Motion Studio timeline"></div></div>
+</section>
+
+<!-- 2. What it does -->
+<section class="slide" data-n="2">
+  <div class="bar"></div>
+  <p class="kicker">What it does</p>
+  <h2>One tool from the first move to the installed figure</h2>
+  <p class="lede">Motion Studio covers the whole job of animating a servo-driven figure: designing the motion, trying it safely on the hardware, and leaving it to play on its own.</p>
+  <div class="pillars">
+    <div class="pillar">
+      <div class="num">1</div>
+      <h3>Design</h3>
+      <p>A timeline with a lane per servo. Keyframes with smooth, linear or hold curves. A library of named poses shared by every show, placed on the timeline as cues.</p>
+    </div>
+    <div class="pillar">
+      <div class="num">2</div>
+      <h3>Drive</h3>
+      <p>Connect a DPC-20 or DPC-CAN adapter, scan the bus, and play or scrub the show on the real figure. Every move is clamped, speed-limited and eased in from where the servo actually is.</p>
+    </div>
+    <div class="pillar">
+      <div class="num">3</div>
+      <h3>Deploy</h3>
+      <p>Chain shows into a production and generate an installation: a folder that sets up a Raspberry Pi or Linux PC to play it at every boot, with no internet needed on site.</p>
+    </div>
+  </div>
+  <div class="strip">
+    <span class="step">Draw the moves</span><span class="arrow">→</span>
+    <span class="step">Watch them in the Monitor</span><span class="arrow">→</span>
+    <span class="step">Go live on the figure</span><span class="arrow">→</span>
+    <span class="step">Build a production</span><span class="arrow">→</span>
+    <span class="step">Install on a Pi</span>
+  </div>
+  <div class="specs">
+    <div><b>Servos</b><span>Hitec CAN servos</span></div>
+    <div><b>Adapters</b><span>DPC-20, DPC-CAN (USB)</span></div>
+    <div><b>Protocols</b><span>CAN 2.0A, CAN 2.0B, DroneCAN</span></div>
+    <div><b>Plays on</b><span>Raspberry Pi or Linux PC, at boot</span></div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 3. Timeline -->
+<section class="slide" data-n="3">
+  <div class="bar"></div>
+  <p class="kicker">The timeline</p>
+  <h2>Moves drawn like an editor, not typed like a script</h2>
+  <div class="stack">
+    <div class="shot" style="width: 990px"><img src="img/timeline.jpg" alt="Timeline with a key selected"></div>
+    <div class="grid-points c4">
+      <div><b>A lane per servo</b>Double-click to add a key, drag to move, Shift-click for several, arrow keys to nudge.</div>
+      <div><b>Smooth, linear or hold</b>into the next key, per key, with the speed into and out of it shown.</div>
+      <div><b>Snap, zoom, undo</b>A frame-accurate clock, an optional tempo grid, mute and solo per channel.</div>
+      <div><b>Slow motion</b>Play at down to 0.1× to check a move, on screen and on the servos alike.</div>
+    </div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 4. Speed awareness -->
+<section class="slide" data-n="4">
+  <div class="bar"></div>
+  <p class="kicker">Knows the hardware</p>
+  <h2>It shows where the servo can't keep up</h2>
+  <p class="lede">Each channel carries the servo's limits: minimum, maximum, rest position, maximum speed, trim and invert. A move faster than the servo can go is marked on the timeline before it ever reaches the figure.</p>
+  <div class="shot" style="margin-top:26px"><img src="img/speed-lane.jpg" alt="Moves faster than the channel's max speed, marked in red"></div>
+  <div class="row" style="margin-top:22px; gap:28px">
+    <div class="col" style="flex: 0 0 330px"><div class="shot panel"><img src="img/speed-panel.jpg" alt="A key's speeds against the channel's limit"></div></div>
+    <div class="col" style="flex:1; gap: 20px">
+      <div class="shot panel" style="width: 380px"><img src="img/speed-warn.jpg" alt="The channel's max speed warning"></div>
+      <ul class="points">
+        <li><b>Red band:</b> the curve asks for more than the channel's max speed.</li>
+        <li><b>Dashed line:</b> where the servo will really be, since output never exceeds that speed.</li>
+        <li><b>Per key:</b> speed in and out, against the limit.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 5. Poses -->
+<section class="slide" data-n="5">
+  <div class="bar"></div>
+  <p class="kicker">Poses</p>
+  <h2>Name a position once, use it in every show</h2>
+  <div class="stack">
+    <div class="shot" style="width: 990px"><img src="img/poses.jpg" alt="A show built from pose cues"></div>
+    <div class="grid-points c4">
+      <div><b>A shared library</b>Poses live outside any show, so every show for a figure uses the same "Pick up" or "Let go".</div>
+      <div><b>Hold a pose</b>on the real figure and shape it servo by servo with sliders.</div>
+      <div><b>Go limp</b>on one servo and pose it by hand; its slider follows.</div>
+      <div><b>Cues</b>put a pose on the timeline (gold) with a hold time. Change the pose and every cue follows.</div>
+    </div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 6. Monitor -->
+<section class="slide" data-n="6">
+  <div class="bar"></div>
+  <p class="kicker">Monitor</p>
+  <h2>See the show with no hardware connected</h2>
+  <div class="stack">
+    <div class="shot" style="width: 880px"><img src="img/monitor.jpg" alt="The Monitor tab while a show plays"></div>
+    <div class="grid-points c4">
+      <div><b>A servo per channel</b>Its horn turns as the show plays or scrubs.</div>
+      <div><b>Same rules as live</b>Limits, invert, trim, max speed, mute and solo all apply.</div>
+      <div><b>Held back?</b>A dashed horn shows where the curve wants a servo the speed limit is holding back.</div>
+      <div><b>Pop out</b>to its own window, on a second screen beside the timeline.</div>
+    </div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 7. Hardware -->
+<section class="slide" data-n="7">
+  <div class="bar"></div>
+  <p class="kicker">Hardware</p>
+  <h2>Finds the servos and talks to them directly</h2>
+  <div class="row" style="margin-top:12px; gap:30px">
+    <div class="col" style="flex: 0 0 290px">
+      <div class="shot panel"><img src="img/servos-panel.jpg" alt="Servos found on the bus"></div>
+      <p class="cap">Scan: every servo on the bus, with model, IDs, protocol and firmware.</p>
+    </div>
+    <div class="col" style="flex: 0 0 290px">
+      <div class="shot panel"><img src="img/limits-panel.jpg" alt="Servo limits on the Channel tab"></div>
+      <p class="cap">Servo limits: read, compare, write, and find end stops.</p>
+    </div>
+    <div class="col" style="flex:1">
+      <ul class="points">
+        <li><b>DPC-20 and DPC-CAN</b> USB adapters.</li>
+        <li><b>Scan the bus,</b> then add a channel for each servo found, or point an existing channel at one.</li>
+        <li><b>CAN 2.0A, CAN 2.0B and DroneCAN,</b> mixed freely in one show; bitrate set per show.</li>
+        <li><b>Servo limits:</b> read the limits stored in the servo, copy them to the channel, or write the channel's into the servo, where they protect the figure whatever drives it.</li>
+        <li><b>Move slider</b> to walk a servo to its end stop and set the limit there.</li>
+        <li><b>Live scrubbing:</b> with servos live, dragging the playhead or a key moves the real figure.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 8. Safety -->
+<section class="slide" data-n="8">
+  <div class="bar"></div>
+  <p class="kicker">Safety</p>
+  <h2>Built for real figures, where a bad move breaks things</h2>
+  <div class="row" style="margin-top:14px">
+    <div class="col" style="flex: 1">
+      <ul class="points roomy">
+        <li><b>Clamped and speed-limited:</b> every value sent stays inside the channel's limits and under its max speed.</li>
+        <li><b>Eased in, never snapped:</b> going live reads each servo's actual position and ramps every servo from there, timed so they all arrive together.</li>
+        <li><b>No reply, no command:</b> a servo that can't be read is sent nothing until it answers.</li>
+        <li><b>Stall detection:</b> a servo held back by a hand or an obstacle is stopped where it is, rather than left pushing, until someone clears it and resumes.</li>
+        <li><b>Eases to rest</b> when a show ends or the player is stopped.</li>
+        <li><b>A log of every live session:</b> everything sent and read, so when a figure misbehaves you can see whether it was told to.</li>
+      </ul>
+    </div>
+    <div class="col" style="flex: 0 0 440px; gap: 18px">
+      <div class="shot panel" style="align-self:flex-start; width: 100%"><img src="img/live-status.jpg" alt="Servos live, with the servos that did not reply named"></div>
+      <p class="cap" style="margin-top:-8px">Going live: servos that don't answer are named, and left alone.</p>
+      <svg viewBox="0 0 440 210" width="440" height="210" role="img" aria-label="Going live: each servo eases from where it is to the show's first pose, all arriving together">
+        <rect x="0" y="0" width="440" height="210" rx="10" fill="#f4f5f8" stroke="#e2e4ea"/>
+        <text x="18" y="26" font-size="13" font-weight="700" fill="#1b1b1e" letter-spacing=".06em">GOING LIVE</text>
+        <line x1="40" y1="44" x2="40" y2="176" stroke="#c9ccd4" stroke-dasharray="3 4"/>
+        <line x1="330" y1="44" x2="330" y2="176" stroke="#c9ccd4" stroke-dasharray="3 4"/>
+        <path d="M40 60 C 150 60, 220 120, 330 120 L 420 120" fill="none" stroke="#5b7cfa" stroke-width="3"/>
+        <path d="M40 160 C 150 160, 220 96, 330 96 L 420 96" fill="none" stroke="#3fbf6b" stroke-width="3"/>
+        <path d="M40 110 C 150 110, 220 146, 330 146 L 420 146" fill="none" stroke="#e9b44c" stroke-width="3"/>
+        <circle cx="40" cy="60" r="5" fill="#5b7cfa"/><circle cx="40" cy="160" r="5" fill="#3fbf6b"/><circle cx="40" cy="110" r="5" fill="#e9b44c"/>
+        <circle cx="330" cy="120" r="5" fill="#fff" stroke="#5b7cfa" stroke-width="2.5"/><circle cx="330" cy="96" r="5" fill="#fff" stroke="#3fbf6b" stroke-width="2.5"/><circle cx="330" cy="146" r="5" fill="#fff" stroke="#e9b44c" stroke-width="2.5"/>
+        <text x="22" y="196" font-size="12.5" fill="#55555b">where each servo is</text>
+        <text x="330" y="196" font-size="12.5" fill="#55555b" text-anchor="middle">all arrive together</text>
+        <text x="300" y="26" font-size="12.5" fill="#55555b" text-anchor="end">eased, under the go-live speed</text>
+        <text x="378" y="80" font-size="12.5" fill="#55555b" text-anchor="middle">show starts</text>
+      </svg>
+      <div class="callout"><b>Two layers of limits.</b> The channel's limits hold while Motion Studio drives the figure. The servo's own stored limits hold whatever drives it, and the app warns when they're missing or narrower than the channel's.</div>
+    </div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 9. Productions -->
+<section class="slide" data-n="9">
+  <div class="bar"></div>
+  <p class="kicker">Productions</p>
+  <h2>Several shows, one after another</h2>
+  <div class="row" style="margin-top:12px">
+    <div class="col" style="flex: 0 0 420px; gap: 16px">
+      <div class="shot panel"><img src="img/prod-shows.jpg" alt="The shows in a production"></div>
+      <div class="shot panel"><img src="img/prod-check.jpg" alt="The production's check"></div>
+      <p class="cap" style="margin-top:-6px">Two arm shows, a gap after each, and the Check's estimate of the moves between them.</p>
+    </div>
+    <div class="col" style="flex:1; padding-top: 2px">
+      <p class="lede" style="font-size:19px; margin-bottom: 22px">A production is a playlist for the figure: shows in order, a pause after each, and whether to loop. Between shows the figure holds its last pose, then eases to the next show's first pose.</p>
+      <ul class="points">
+        <li><b>Build it in the app:</b> add shows, reorder them, set each gap, open any show in the editor from the list.</li>
+        <li><b>Home speed</b> caps how fast the figure moves between shows and to and from rest.</li>
+        <li><b>Servos are matched across shows</b> by node and servo ID, so shows written separately share one figure.</li>
+        <li><b>The Check</b> estimates the running time and the biggest move between shows, and warns about servos a show leaves out or names differently.</li>
+        <li><b>One file</b> beside its shows, so the folder can be moved or copied to the figure whole.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 10. Installation -->
+<section class="slide" data-n="10">
+  <div class="bar"></div>
+  <p class="kicker">Generate installation</p>
+  <h2>From the editor to a box that plays at power-on</h2>
+  <div class="row" style="margin-top:10px; gap:28px">
+    <div class="col" style="flex: 0 0 400px">
+      <div class="shot panel"><img src="img/wiz-platform.jpg" alt="Choosing the platform"></div>
+      <p class="cap">Pick what will play the figure.</p>
+    </div>
+    <div class="col" style="flex: 0 0 400px">
+      <div class="shot panel"><img src="img/wiz-done.jpg" alt="The saved installation"></div>
+      <p class="cap">Copy the folder over and run one command.</p>
+    </div>
+    <div class="col" style="flex:1">
+      <ul class="points">
+        <li><b>Raspberry Pi</b> (64- or 32-bit) <b>or a Linux PC.</b></li>
+        <li><b>Nothing to install on site:</b> the bundle carries its own Node.js and serial libraries.</li>
+        <li><b><code>sudo bash install.sh</code></b> checks the machine, installs a service that plays at every boot, and asks before moving the figure.</li>
+        <li><b>Optional read-only system</b> on a Pi, so pulling the power can't corrupt the SD card.</li>
+        <li><b>Play once, stop, uninstall</b> scripts included.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout" style="margin-bottom:22px"><b>Proven on a Raspberry Pi 4</b> driving a real arm: installed from the wizard, started on its own at boot, and came back and played the production after the power was pulled.</div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 11. Status -->
+<section class="slide" data-n="11">
+  <div class="bar"></div>
+  <p class="kicker">Where it stands</p>
+  <h2>Working today, and what comes next</h2>
+  <div class="board">
+    <div class="list">
+      <h3><span class="dot" style="background: var(--green)"></span>Working today</h3>
+      <ul>
+        <li><b>Timeline editor:</b> channels, keys, curves, snapping, undo, slow motion</li>
+        <li><b>Poses and cues,</b> with a shared library and hand-posing</li>
+        <li><b>Monitor</b> with simulated servos, docked or popped out</li>
+        <li><b>Live output</b> over DPC-20 / DPC-CAN: CAN 2.0A, 2.0B, DroneCAN</li>
+        <li><b>Safety:</b> limits, speed limiting, eased go-live, stall detection, logs</li>
+        <li><b>Servo limits</b> read from and written to the servos</li>
+        <li><b>Productions</b> and the <b>headless player</b> (<code>showtape-play</code>)</li>
+        <li><b>Installation wizard,</b> offline bundles, tested on a Pi 4</li>
+      </ul>
+    </div>
+    <div class="list">
+      <h3><span class="dot" style="background: var(--amber)"></span>Next</h3>
+      <ul>
+        <li><b>Audio:</b> animate to a soundtrack, in sync</li>
+        <li><b>MIDI files</b> and <b>SMPTE timecode</b> (LTC and MIDI timecode) as sync sources</li>
+        <li><b>Acceleration limits,</b> alongside speed limits</li>
+        <li><b>Play a production</b> inside the editor</li>
+        <li><b>Start triggers:</b> GPIO, sensors, show control</li>
+        <li><b>Updates from a USB stick,</b> and a ready-to-flash SD card image</li>
+        <li><b>ESP32 and STM32 firmware,</b> to drive CAN with no computer or adapter</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:22px">Built on <b>ht-servo</b>, sharing its servo protocol, adapter transport and Hitec design system, so both apps speak to the servos the same way.</div>
+  <div class="foot">Motion Studio</div>
+</section>
+
+<!-- 12. Closing -->
+<section class="slide closing" data-n="12">
+  <p class="kicker">In short</p>
+  <h2>Design it, see it, run it on the figure</h2>
+  <p class="lede">Motion Studio takes a Hitec CAN servo figure from a blank timeline to an installation that plays on its own, with the hardware's limits respected at every step.</p>
+  <div class="facts">
+    <div class="fact"><b>3 protocols</b><span>CAN 2.0A, CAN 2.0B and DroneCAN, mixed in one show</span></div>
+    <div class="fact"><b>0 internet</b><span>needed to install a production on site</span></div>
+    <div class="fact"><b>1 command</b><span>to set up a Pi that plays at every boot</span></div>
+    <div class="fact"><b>Every move</b><span>clamped, speed-limited and eased in from where the servo is</span></div>
+  </div>
+</section>
+
+</body>
+</html>
