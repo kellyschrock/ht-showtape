@@ -1,11 +1,13 @@
 #!/bin/bash
 # Builds the Motion Studio video from scratch. See README.md.
-#   TOOLS=<folder with puppeteer-core and three>  PIPER_PY=<piper-tts folder>
-#   VOICE=<piper .onnx voice>  OUT=<work folder>  ./build.sh [final.mp4]
+#   TOOLS=<folder with puppeteer-core and three>  OUT=<work folder>
+#   KOKORO_PY=<kokoro-onnx folder>  KOKORO_MODELS=<Kokoro model folder>
+#   (or VOICE=<piper .onnx> PIPER_PY=<piper-tts folder>)  ./build.sh [final.mp4]
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${TOOLS:?}" "${PIPER_PY:?}" "${VOICE:?}" "${OUT:?}"
-export TOOLS OUT APP="${APP:-http://localhost:5199/}" PYTHONPATH="$PIPER_PY"
+: "${TOOLS:?}" "${OUT:?}"
+export TOOLS OUT APP="${APP:-http://localhost:5199/}"
+export PYTHONPATH="${KOKORO_PY:-${PIPER_PY:-}}" # numpy, for make-music.py
 cd "$HERE"
 node make-show.mjs
 if ! curl -sf "$APP" >/dev/null; then

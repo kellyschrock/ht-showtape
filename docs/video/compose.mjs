@@ -36,7 +36,7 @@ function clip(s) {
       const n = Math.round(d * FPS)
       const zin = `if(lt(on,30),1,if(lt(on,75),1+0.2*(1-cos(PI*(on-30)/45))/2,if(lt(on,${n - 45}),1.2,1.2-0.2*(1-cos(PI*(on-${n - 45})/40))/2)))`
       return ff([...frames('app/speed'), ...png('cap-speed'),
-        '-filter_complex', `[0:v]scale=3840:2160,zoompan=z='max(1,${zin})':x='(iw-iw/zoom)*0.82':y='(ih-ih/zoom)*0.25':d=1:s=1920x1080:fps=${FPS}[z];` + fadeOver('z', '1:v', 0.5, capOut, 'v'),
+        '-filter_complex', `[0:v]tpad=stop_mode=clone:stop_duration=3,scale=3840:2160,zoompan=z='max(1,${zin})':x='(iw-iw/zoom)*0.82':y='(ih-ih/zoom)*0.25':d=1:s=1920x1080:fps=${FPS}[z];` + fadeOver('z', '1:v', 0.5, capOut, 'v'),
         '-map', '[v]', ...t, ...enc, out])
     }
     case 'deploy': {
