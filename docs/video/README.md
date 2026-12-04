@@ -46,3 +46,21 @@ scene names to redo just those.
 
 To change the words, edit `narration.json`, run `voice.sh`, and check
 that each line still fits its scene in `timeline.mjs`.
+
+## Pronunciation
+
+Piper guesses how to say a word from its spelling, and brand names fool it:
+it says "Hitec" as "HIGH-dick". `pronunciations.json` maps such words to a
+spelling it says right ("High-tech"), and `voice.sh` swaps them in on the
+way to Piper, so the script keeps the real spelling.
+
+To check a spelling without listening, print the phonemes Piper will use:
+
+```bash
+PYTHONPATH=$W/tools/py python3 -c "
+from piper import PiperVoice
+v = PiperVoice.load('$W/voices/en_US-ryan-high.onnx')
+print(v.phonemize('Six High-tech servos.'))"
+```
+
+`./voice.sh open close` redoes just those lines.
