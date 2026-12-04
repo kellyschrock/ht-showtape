@@ -99,5 +99,6 @@ const audio =
 
 ff([...vin, ...voIn, '-i', `${OUT}/music.wav`, '-filter_complex', chain + ';' + audio,
   '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(FPS),
-  '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total.toFixed(3), FINAL])
+  // Level 4.1 and 48 kHz: what every player and hardware decoder takes for 1080p.
+  '-profile:v', 'high', '-level:v', '4.1', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', '-t', total.toFixed(3), FINAL])
 console.log(`wrote ${FINAL}: ${total.toFixed(1)} s`)
