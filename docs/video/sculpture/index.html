@@ -1,0 +1,184 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Orrery</title>
+<style>html,body{margin:0;background:#0b0c0f;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<script type="module">
+// Orrery: a made-up kinetic sculpture of six nested rings, gimballed so each
+// turns inside the last on alternating axes, one servo at each pivot.
+// window.draw(angles, view) renders one frame; the angles are degrees per ring.
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+const W = innerWidth, H = innerHeight
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(devicePixelRatio)
+renderer.setSize(W, H)
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.0
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+document.body.appendChild(renderer.domElement)
+
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x0b0c0f)
+scene.fog = new THREE.Fog(0x0b0c0f, 9, 22)
+const pmrem = new THREE.PMREMGenerator(renderer)
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+scene.environmentIntensity = 0.7
+
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100)
+
+// Light: a warm key from above left, a cool rim behind, the core's glow.
+const key = new THREE.SpotLight(0xfff1dc, 260, 0, 0.42, 0.6, 2)
+key.position.set(-4.5, 8.5, 5.5)
+key.target.position.set(0, 1.6, 0)
+key.castShadow = true
+key.shadow.mapSize.set(2048, 2048)
+key.shadow.bias = -0.0002
+key.shadow.radius = 4
+scene.add(key, key.target)
+const rim = new THREE.DirectionalLight(0x8fb4ff, 1.4)
+rim.position.set(5, 4, -6)
+scene.add(rim)
+const fill = new THREE.DirectionalLight(0xffd9b0, 0.25)
+fill.position.set(6, 2, 6)
+scene.add(fill)
+
+// Floor: dark and a little glossy, with a pool of light under the piece.
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(30, 96),
+  new THREE.MeshStandardMaterial({ color: 0x121317, roughness: 0.9, metalness: 0, envMapIntensity: 0.12 }),
+)
+floor.rotation.x = -Math.PI / 2
+floor.receiveShadow = true
+scene.add(floor)
+
+const brass = new THREE.MeshStandardMaterial({ color: 0xd9a95b, metalness: 1, roughness: 0.26 })
+const bronze = new THREE.MeshStandardMaterial({ color: 0x8a5a35, metalness: 1, roughness: 0.34 })
+const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 1, roughness: 0.3 })
+const black = new THREE.MeshStandardMaterial({ color: 0x18191c, metalness: 0.2, roughness: 0.55 })
+const stone = new THREE.MeshStandardMaterial({ color: 0x232428, metalness: 0, roughness: 0.8 })
+
+const shadowy = (m) => { m.castShadow = true; m.receiveShadow = true; return m }
+
+// Plinth and the yoke that holds the outer ring.
+const CENTRE = 2.05
+const plinth = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.22, 96), stone))
+plinth.position.y = 0.11
+scene.add(plinth)
+const R = [1.6, 1.36, 1.13, 0.91, 0.7, 0.5]
+for (const s of [-1, 1]) {
+  const post = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, CENTRE - 0.22, 32), black))
+  post.position.set(s * (R[0] + 0.16), 0.22 + (CENTRE - 0.22) / 2, 0)
+  const foot = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), black))
+  foot.position.set(s * (R[0] + 0.16), 0.25, 0)
+  scene.add(post, foot)
+}
+const base = shadowy(new THREE.Mesh(new THREE.BoxGeometry(2 * R[0] + 0.5, 0.06, 0.16), black))
+base.position.set(0, 0.25, 0)
+scene.add(base)
+
+// A flat machined band, its axis along Z.
+function band(r, width, thick, mat) {
+  const pts = [
+    new THREE.Vector2(r - thick / 2, -width / 2), new THREE.Vector2(r + thick / 2, -width / 2),
+    new THREE.Vector2(r + thick / 2, width / 2), new THREE.Vector2(r - thick / 2, width / 2),
+    new THREE.Vector2(r - thick / 2, -width / 2),
+  ]
+  const g = new THREE.LatheGeometry(pts, 160)
+  g.rotateX(Math.PI / 2)
+  g.computeVertexNormals()
+  return shadowy(new THREE.Mesh(g, mat))
+}
+
+// A small servo: a dark case with a brass horn on its output shaft.
+function servo() {
+  const g = new THREE.Group()
+  const body = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.075, 0.13), black))
+  const shaft = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 16), steel))
+  shaft.position.set(0, 0, 0)
+  const tab = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.16), steel))
+  g.add(body, shaft, tab)
+  return g
+}
+
+// Each ring hangs in the one outside it on pins along its axis, the axes
+// alternating X, Y, X... Rotating ring k's pivot turns it and everything inside.
+const pivots = []
+let parent = new THREE.Group()
+parent.position.y = CENTRE
+scene.add(parent)
+for (let k = 0; k < R.length; k++) {
+  const axis = k % 2 === 0 ? 'x' : 'y'
+  const pivot = new THREE.Group()
+  parent.add(pivot)
+  const ring = band(R[k], 0.1 - k * 0.006, 0.036, k % 2 ? bronze : brass)
+  pivot.add(ring)
+  // Pins to the ring outside (or the yoke), on this ring's own axis.
+  const outer = k === 0 ? R[0] + 0.16 : R[k - 1]
+  const len = outer - R[k]
+  for (const s of [-1, 1]) {
+    const pin = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 12), steel))
+    if (axis === 'x') { pin.rotation.z = Math.PI / 2; pin.position.x = s * (R[k] + len / 2) }
+    else pin.position.y = s * (R[k] + len / 2)
+    pivot.add(pin)
+    const boss = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 20), steel))
+    boss.rotation.x = Math.PI / 2
+    if (axis === 'x') boss.position.x = s * R[k]; else boss.position.y = s * R[k]
+    pivot.add(boss)
+  }
+  // The servo that turns this ring sits on the ring outside it, at one pin.
+  const sv = servo()
+  if (axis === 'x') { sv.rotation.z = Math.PI / 2; sv.position.set(outer + 0.05, 0, 0) }
+  else sv.position.set(0, outer + 0.05, 0)
+  sv.rotation.y = Math.PI / 2
+  ;(k === 0 ? scene : parent).add(sv)
+  if (k === 0) sv.position.y += CENTRE
+  pivots.push({ pivot, axis })
+  parent = pivot
+}
+
+// The core: a warm glowing bead at the centre of everything.
+const core = new THREE.Mesh(new THREE.SphereGeometry(0.14, 48, 32),
+  new THREE.MeshStandardMaterial({ color: 0xffc78a, emissive: 0xffa04a, emissiveIntensity: 1.6, roughness: 0.4 }))
+parent.add(core)
+const glow = new THREE.PointLight(0xffa860, 1.2, 3, 2)
+parent.add(glow)
+
+const composer = new EffectComposer(renderer)
+composer.addPass(new RenderPass(scene, camera))
+const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.32, 0.45, 0.96)
+composer.addPass(bloom)
+composer.addPass(new OutputPass())
+
+const D = Math.PI / 180
+window.draw = (angles, view) => {
+  pivots.forEach(({ pivot, axis }, i) => { pivot.rotation[axis] = (angles[i] ?? 0) * D })
+  // pan slides the frame sideways, in metres: negative puts the piece right of centre.
+  const { az = 0, el = 12, dist = 8, y = CENTRE, fov = 30, glowLevel = 1, pan = 0 } = view ?? {}
+  camera.fov = fov
+  camera.updateProjectionMatrix()
+  camera.position.set(Math.sin(az * D) * Math.cos(el * D) * dist, y + Math.sin(el * D) * dist, Math.cos(az * D) * Math.cos(el * D) * dist)
+  camera.lookAt(0, y, 0)
+  camera.updateMatrixWorld()
+  const side = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
+  camera.position.addScaledVector(side, pan)
+  core.material.emissiveIntensity = 1.6 * glowLevel
+  glow.intensity = 1.2 * glowLevel
+  composer.render()
+}
+window.ready = true
+</script>
+</body>
+</html>
