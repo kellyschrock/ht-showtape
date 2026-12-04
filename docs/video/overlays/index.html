@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Acumin Pro'; font-weight: 400; src: url(/fonts/acumin-pro-400.woff2) format('woff2'); }
+  @font-face { font-family: 'Acumin Pro'; font-weight: 600; src: url(/fonts/acumin-pro-600.woff2) format('woff2'); }
+  @font-face { font-family: 'Acumin Pro'; font-weight: 700; src: url(/fonts/acumin-pro-700.woff2) format('woff2'); }
+  html, body { margin: 0; width: 1920px; height: 1080px; background: transparent; font-family: 'Acumin Pro', sans-serif; color: #f3f4f7; overflow: hidden; }
+  .o { position: absolute; inset: 0; display: none; }
+  .o.on { display: block; }
+  .shade-l { background: linear-gradient(90deg, rgba(8,9,12,.78) 0%, rgba(8,9,12,.35) 34%, rgba(8,9,12,0) 55%); }
+  .title { position: absolute; left: 120px; bottom: 150px; }
+  .badge { width: 84px; height: 84px; display: block; margin-bottom: 26px; }
+  .title h1 { margin: 0; font-size: 92px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .title h1 span { color: #ff5c6b; }
+  .title p { margin: 18px 0 0; font-size: 34px; font-weight: 400; color: #c9ccd4; }
+  .rule { width: 120px; height: 4px; background: #cc9f53; border-radius: 2px; margin-top: 30px; }
+  .cap { position: absolute; left: 300px; bottom: 54px; display: flex; align-items: center; gap: 16px;
+         padding: 14px 26px 12px 18px; background: rgba(16,17,21,.92); border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
+         box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 32px; font-weight: 600; }
+  .cap i { width: 10px; height: 34px; border-radius: 5px; background: #ff5c6b; display: block; }
+  .lower { position: absolute; left: 120px; bottom: 120px; }
+  .lower h2 { margin: 0; font-size: 60px; font-weight: 700; }
+  .lower p { margin: 12px 0 0; font-size: 32px; color: #c9ccd4; }
+  .lower code { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: 26px; color: #e0ba78; background: rgba(255,255,255,.06); padding: 4px 10px; border-radius: 6px; }
+  .end { background: radial-gradient(ellipse at center, rgba(8,9,12,.62) 0%, rgba(8,9,12,.86) 70%); display: none; }
+  .end.on { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .end .badge { width: 120px; height: 120px; margin: 0 0 34px; }
+  .end h1 { margin: 0; font-size: 112px; font-weight: 700; letter-spacing: -1.5px; }
+  .end h1 span { color: #ff5c6b; }
+  .end p { margin: 22px 0 0; font-size: 40px; color: #d5d8df; }
+  .end .rule { margin: 40px auto 0; }
+</style>
+</head>
+<body>
+<template id="badge"><svg class="badge" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="30" fill="#FFFFFF"/><circle cx="32" cy="32" r="30" fill="none" stroke="#001B71" stroke-width="4"/>
+  <path d="M20 18h7v11h10V18h7v28h-7V35H27v11h-7z" fill="#F32735"/><rect x="20" y="49" width="24" height="3" rx="1.5" fill="#CC9F53"/></svg></template>
+
+<div class="o shade-l" id="title"><div class="title"><slot-badge></slot-badge><h1><span>Hitec</span> Motion Studio</h1><p>Show control for Hitec CAN servos</p><div class="rule"></div></div></div>
+<div class="o" id="cap"><div class="cap"><i></i><span id="captext"></span></div></div>
+<div class="o shade-l" id="deploy"><div class="lower"><h2>Plays on its own</h2><p>Installed on a Raspberry Pi, it starts the show at every boot.</p></div></div>
+<div class="o end" id="end"><slot-badge></slot-badge><h1><span>Hitec</span> Motion Studio</h1><p>Draw the motion. Play the show.</p><div class="rule"></div></div>
+
+<script>
+  for (const s of document.querySelectorAll('slot-badge')) s.replaceWith(document.getElementById('badge').content.cloneNode(true))
+  window.show = (id, text) => {
+    for (const o of document.querySelectorAll('.o')) o.classList.toggle('on', o.id === id)
+    if (text) document.getElementById('captext').textContent = text
+    return document.fonts.ready.then(() => true)
+  }
+</script>
+</body>
+</html>

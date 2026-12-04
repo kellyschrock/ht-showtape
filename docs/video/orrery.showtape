@@ -1,0 +1,686 @@
+{
+  "format": "hitec-showtape",
+  "version": 1,
+  "name": "Orrery",
+  "source": {
+    "kind": "time",
+    "durationMs": 30000,
+    "fps": 30,
+    "bpm": null
+  },
+  "bus": {
+    "protocol": "can20a",
+    "speedCode": 0
+  },
+  "outputHz": 50,
+  "approachSpeed": 30,
+  "channels": [
+    {
+      "id": "c1",
+      "name": "Ring 1",
+      "color": "#5b76d9",
+      "servo": {
+        "protocol": "default",
+        "servoId": 1,
+        "nodeId": 1
+      },
+      "min": -60,
+      "max": 60,
+      "rest": 0,
+      "maxSpeed": 180,
+      "invert": false,
+      "trim": 0,
+      "mute": false,
+      "solo": false,
+      "keys": [
+        {
+          "id": "kdemo0",
+          "t": 2000,
+          "v": 55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1",
+          "t": 3500,
+          "v": -55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo2",
+          "t": 5000,
+          "v": 55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo3",
+          "t": 6500,
+          "v": -55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo4",
+          "t": 8000,
+          "v": 55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo5",
+          "t": 9500,
+          "v": -55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo6",
+          "t": 11000,
+          "v": 55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo7",
+          "t": 14800,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo8",
+          "t": 16600,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo9",
+          "t": 18400,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoa",
+          "t": 20200,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemob",
+          "t": 25000,
+          "v": 30,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoc",
+          "t": 27500,
+          "v": -20,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemod",
+          "t": 29600,
+          "v": 0,
+          "ease": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "Ring 2",
+      "color": "#e0ba78",
+      "servo": {
+        "protocol": "default",
+        "servoId": 2,
+        "nodeId": 2
+      },
+      "min": -60,
+      "max": 60,
+      "rest": 0,
+      "maxSpeed": 180,
+      "invert": false,
+      "trim": 0,
+      "mute": false,
+      "solo": false,
+      "keys": [
+        {
+          "id": "kdemoe",
+          "t": 2280,
+          "v": -51,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemof",
+          "t": 3780,
+          "v": 51,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemog",
+          "t": 5280,
+          "v": -51,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoh",
+          "t": 6780,
+          "v": 51,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoi",
+          "t": 8280,
+          "v": -51,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoj",
+          "t": 9780,
+          "v": 51,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemok",
+          "t": 11280,
+          "v": -51,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemol",
+          "t": 14800,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemom",
+          "t": 16600,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemon",
+          "t": 18400,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoo",
+          "t": 20200,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemop",
+          "t": 25300,
+          "v": -35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoq",
+          "t": 27700,
+          "v": 24,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemor",
+          "t": 29600,
+          "v": 0,
+          "ease": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "Ring 3",
+      "color": "#4ecb71",
+      "servo": {
+        "protocol": "default",
+        "servoId": 3,
+        "nodeId": 3
+      },
+      "min": -60,
+      "max": 60,
+      "rest": 0,
+      "maxSpeed": 180,
+      "invert": false,
+      "trim": 0,
+      "mute": false,
+      "solo": false,
+      "keys": [
+        {
+          "id": "kdemos",
+          "t": 2560,
+          "v": 47,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemot",
+          "t": 4060,
+          "v": -47,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemou",
+          "t": 5560,
+          "v": 47,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemov",
+          "t": 7060,
+          "v": -47,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemow",
+          "t": 8560,
+          "v": 47,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemox",
+          "t": 10060,
+          "v": -47,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemoy",
+          "t": 15000,
+          "v": 40,
+          "ease": "linear"
+        },
+        {
+          "id": "kdemoz",
+          "t": 16200,
+          "v": -30,
+          "ease": "linear"
+        },
+        {
+          "id": "kdemo10",
+          "t": 17400,
+          "v": 40,
+          "ease": "linear"
+        },
+        {
+          "id": "kdemo11",
+          "t": 18600,
+          "v": -30,
+          "ease": "linear"
+        },
+        {
+          "id": "kdemo12",
+          "t": 19800,
+          "v": 20,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo13",
+          "t": 21200,
+          "v": -35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo14",
+          "t": 25600,
+          "v": 40,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo15",
+          "t": 27900,
+          "v": -28,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo16",
+          "t": 29600,
+          "v": 0,
+          "ease": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "name": "Ring 4",
+      "color": "#ff5c6b",
+      "servo": {
+        "protocol": "default",
+        "servoId": 4,
+        "nodeId": 4
+      },
+      "min": -60,
+      "max": 60,
+      "rest": 0,
+      "maxSpeed": 180,
+      "invert": false,
+      "trim": 0,
+      "mute": false,
+      "solo": false,
+      "keys": [
+        {
+          "id": "kdemo17",
+          "t": 2840,
+          "v": -43,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo18",
+          "t": 4340,
+          "v": 43,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo19",
+          "t": 5840,
+          "v": -43,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1a",
+          "t": 7340,
+          "v": 43,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1b",
+          "t": 8840,
+          "v": -43,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1c",
+          "t": 10340,
+          "v": 43,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1d",
+          "t": 15150,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1e",
+          "t": 16950,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1f",
+          "t": 18750,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1g",
+          "t": 20550,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1h",
+          "t": 25900,
+          "v": -45,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1i",
+          "t": 28100,
+          "v": 32,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1j",
+          "t": 29600,
+          "v": 0,
+          "ease": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "name": "Ring 5",
+      "color": "#b07be0",
+      "servo": {
+        "protocol": "default",
+        "servoId": 5,
+        "nodeId": 5
+      },
+      "min": -60,
+      "max": 60,
+      "rest": 0,
+      "maxSpeed": 180,
+      "invert": false,
+      "trim": 0,
+      "mute": false,
+      "solo": false,
+      "keys": [
+        {
+          "id": "kdemo1k",
+          "t": 3120,
+          "v": 39,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1l",
+          "t": 4620,
+          "v": -39,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1m",
+          "t": 6120,
+          "v": 39,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1n",
+          "t": 7620,
+          "v": -39,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1o",
+          "t": 9120,
+          "v": 39,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1p",
+          "t": 10620,
+          "v": -39,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1q",
+          "t": 15500,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1r",
+          "t": 17300,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1s",
+          "t": 19100,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1t",
+          "t": 20900,
+          "v": -50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1u",
+          "t": 26200,
+          "v": 50,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1v",
+          "t": 28300,
+          "v": -36,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1w",
+          "t": 29600,
+          "v": 0,
+          "ease": "smooth"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "Ring 6",
+      "color": "#4fc3d9",
+      "servo": {
+        "protocol": "default",
+        "servoId": 6,
+        "nodeId": 6
+      },
+      "min": -60,
+      "max": 60,
+      "rest": 0,
+      "maxSpeed": 180,
+      "invert": false,
+      "trim": 0,
+      "mute": false,
+      "solo": false,
+      "keys": [
+        {
+          "id": "kdemo1x",
+          "t": 3400,
+          "v": -35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1y",
+          "t": 4900,
+          "v": 35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo1z",
+          "t": 6400,
+          "v": -35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo20",
+          "t": 7900,
+          "v": 35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo21",
+          "t": 9400,
+          "v": -35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo22",
+          "t": 10900,
+          "v": 35,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo23",
+          "t": 15000,
+          "v": 30,
+          "ease": "step"
+        },
+        {
+          "id": "kdemo24",
+          "t": 16500,
+          "v": -30,
+          "ease": "step"
+        },
+        {
+          "id": "kdemo25",
+          "t": 18000,
+          "v": 30,
+          "ease": "step"
+        },
+        {
+          "id": "kdemo26",
+          "t": 19500,
+          "v": -30,
+          "ease": "step"
+        },
+        {
+          "id": "kdemo27",
+          "t": 21000,
+          "v": 25,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo28",
+          "t": 26500,
+          "v": -55,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo29",
+          "t": 28500,
+          "v": 40,
+          "ease": "smooth"
+        },
+        {
+          "id": "kdemo2a",
+          "t": 29600,
+          "v": 0,
+          "ease": "smooth"
+        }
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "id": "q1",
+      "t": 0,
+      "poseId": "pAligned",
+      "holdMs": 1200,
+      "ease": "smooth"
+    },
+    {
+      "id": "q2",
+      "t": 12500,
+      "poseId": "pBloom",
+      "holdMs": 1500,
+      "ease": "smooth"
+    },
+    {
+      "id": "q3",
+      "t": 23000,
+      "poseId": "pAligned",
+      "holdMs": 1000,
+      "ease": "smooth"
+    }
+  ],
+  "poses": [
+    {
+      "id": "pAligned",
+      "name": "Aligned",
+      "values": {
+        "Ring 1": 0,
+        "Ring 2": 0,
+        "Ring 3": 0,
+        "Ring 4": 0,
+        "Ring 5": 0,
+        "Ring 6": 0
+      }
+    },
+    {
+      "id": "pBloom",
+      "name": "Bloom",
+      "values": {
+        "Ring 1": 45,
+        "Ring 2": -45,
+        "Ring 3": 45,
+        "Ring 4": -45,
+        "Ring 5": 45,
+        "Ring 6": -45
+      }
+    }
+  ]
+}

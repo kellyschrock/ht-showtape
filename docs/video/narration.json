@@ -1,0 +1,11 @@
+[
+  { "id": "open",     "text": "Six rings. Six Hitec servos. One show, made in Motion Studio." },
+  { "id": "timeline", "text": "Motion Studio lays out movement the way you'd edit audio or video. Every servo gets its own lane, and every move is a curve you can see." },
+  { "id": "keys",     "text": "Double-click to drop a keyframe, drag it into place, and choose a smooth, linear, or hold curve between moves." },
+  { "id": "play",     "text": "Press play, and the figure follows the timeline. Scrub back and forth, and it follows you there, too." },
+  { "id": "speed",    "text": "Every channel has limits and a top speed. If a move is too fast, Motion Studio marks it in red, and never drives the servo harder than you allow." },
+  { "id": "monitor",  "text": "The Monitor shows each servo turning as the show plays, so you can check your work before any hardware is connected." },
+  { "id": "poses",    "text": "Save the figure's best shapes as poses, and place them on the timeline as cues. Change a pose once, and every cue that uses it follows." },
+  { "id": "deploy",   "text": "When the show is ready, build a production and install it on a small computer, like a Raspberry Pi. It plays your show at every boot. No laptop required." },
+  { "id": "close",    "text": "Hitec Motion Studio. Draw the motion. Play the show." }
+]
