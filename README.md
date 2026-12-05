@@ -296,14 +296,20 @@ platform with npm and packs them into `dist-player/modules/`. The packaged
 app carries both. To move to a newer Node, change the version and checksums
 in `src/install/runtime.json`.
 
-## Installing on Linux
+## Installing the app
 
 ```bash
-npm run dist                       # builds everything, then writes dist/motion-studio_<version>_amd64.deb
+npm run dist:linux                 # builds everything, then writes dist/motion-studio_<version>_amd64.deb
 sudo apt install ./dist/motion-studio_0.1.0_amd64.deb
 ```
 
-It installs to `/opt/Motion Studio` with a `motion-studio` command and a menu entry,
+The .deb needs Linux to build. `npm run dist` packages for the machine it runs on: the
+.deb on Linux, and on Windows a setup program, `dist/motion-studio_<version>_setup_x64.exe`.
+It asks who to install for and where, adds a Start menu entry, and opens
+`.showtape` files double-clicked in Explorer. It is not code-signed, so Windows
+SmartScreen warns before running it.
+
+The .deb installs to `/opt/Motion Studio` with a `motion-studio` command and a menu entry,
 and opens `.showtape` files double-clicked in the file manager. With the app
 already open, they open in its window, which asks about unsaved changes
 first. zenity comes with it as a recommended package.
