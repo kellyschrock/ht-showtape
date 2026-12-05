@@ -299,7 +299,7 @@ in `src/install/runtime.json`.
 ## Installing on Linux
 
 ```bash
-npm run dist:linux                 # writes dist/motion-studio_<version>_amd64.deb
+npm run dist                       # builds everything, then writes dist/motion-studio_<version>_amd64.deb
 sudo apt install ./dist/motion-studio_0.1.0_amd64.deb
 ```
 
