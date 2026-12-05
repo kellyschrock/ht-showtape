@@ -13,7 +13,7 @@
     "build:electron": "node scripts/build-electron.mjs",
     "build:player": "node scripts/build-player.mjs",
     "build": "npm run build:web && npm run build:electron && npm run build:player",
-    "dist": "npm run dist:linux",
+    "dist": "npm run build && electron-builder --publish never",
     "dist:linux": "npm run build && electron-builder --linux deb --publish never",
     "start": "npm run build && electron .",
     "test": "vitest run",
@@ -82,6 +82,17 @@
       "category": "Development",
       "synopsis": "Timeline editor for Hitec CAN servo shows",
       "artifactName": "motion-studio_${version}_${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "motion-studio_${version}_setup_${arch}.${ext}"
     },
     "deb": {
       "recommends": [
