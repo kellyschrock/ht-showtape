@@ -7,7 +7,7 @@ import { roundDegrees } from './sample'
  *
  * The channel's limits are in channel degrees, before invert and trim. The
  * servo's, POSITION/MIN (0xB2) and POSITION/MAX (0xB0), are absolute
- * positions, 0..16383 with 8192 at centre, the same counts a position is
+ * positions, 0..16383 with 8192 at center, the same counts a position is
  * sent in. The servo clamps every position it is sent into them, whatever
  * sends it, so they are what protects a mechanism when Motion Studio is not
  * the one driving it.

@@ -10,7 +10,7 @@
 </head>
 <body>
 <script type="module">
-// Orrery: a made-up kinetic sculpture of six nested rings, gimballed so each
+// Orrery: a made-up kinetic sculpture of six nested rings, gimbaled so each
 // turns inside the last on alternating axes, one servo at each pivot.
 // window.draw(angles, view) renders one frame; the angles are degrees per ring.
 import * as THREE from 'three'
@@ -73,14 +73,14 @@ const stone = new THREE.MeshStandardMaterial({ color: 0x232428, metalness: 0, ro
 const shadowy = (m) => { m.castShadow = true; m.receiveShadow = true; return m }
 
 // Plinth and the yoke that holds the outer ring.
-const CENTRE = 2.05
+const CENTER = 2.05
 const plinth = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.22, 96), stone))
 plinth.position.y = 0.11
 scene.add(plinth)
 const R = [1.6, 1.36, 1.13, 0.91, 0.7, 0.5]
 for (const s of [-1, 1]) {
-  const post = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, CENTRE - 0.22, 32), black))
-  post.position.set(s * (R[0] + 0.16), 0.22 + (CENTRE - 0.22) / 2, 0)
+  const post = shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, CENTER - 0.22, 32), black))
+  post.position.set(s * (R[0] + 0.16), 0.22 + (CENTER - 0.22) / 2, 0)
   const foot = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), black))
   foot.position.set(s * (R[0] + 0.16), 0.25, 0)
   scene.add(post, foot)
@@ -117,7 +117,7 @@ function servo() {
 // alternating X, Y, X... Rotating ring k's pivot turns it and everything inside.
 const pivots = []
 let parent = new THREE.Group()
-parent.position.y = CENTRE
+parent.position.y = CENTER
 scene.add(parent)
 for (let k = 0; k < R.length; k++) {
   const axis = k % 2 === 0 ? 'x' : 'y'
@@ -144,12 +144,12 @@ for (let k = 0; k < R.length; k++) {
   else sv.position.set(0, outer + 0.05, 0)
   sv.rotation.y = Math.PI / 2
   ;(k === 0 ? scene : parent).add(sv)
-  if (k === 0) sv.position.y += CENTRE
+  if (k === 0) sv.position.y += CENTER
   pivots.push({ pivot, axis })
   parent = pivot
 }
 
-// The core: a warm glowing bead at the centre of everything.
+// The core: a warm glowing bead at the center of everything.
 const core = new THREE.Mesh(new THREE.SphereGeometry(0.14, 48, 32),
   new THREE.MeshStandardMaterial({ color: 0xffc78a, emissive: 0xffa04a, emissiveIntensity: 1.6, roughness: 0.4 }))
 parent.add(core)
@@ -165,8 +165,8 @@ composer.addPass(new OutputPass())
 const D = Math.PI / 180
 window.draw = (angles, view) => {
   pivots.forEach(({ pivot, axis }, i) => { pivot.rotation[axis] = (angles[i] ?? 0) * D })
-  // pan slides the frame sideways, in metres: negative puts the piece right of centre.
-  const { az = 0, el = 12, dist = 8, y = CENTRE, fov = 30, glowLevel = 1, pan = 0 } = view ?? {}
+  // pan slides the frame sideways, in meters: negative puts the piece right of center.
+  const { az = 0, el = 12, dist = 8, y = CENTER, fov = 30, glowLevel = 1, pan = 0 } = view ?? {}
   camera.fov = fov
   camera.updateProjectionMatrix()
   camera.position.set(Math.sin(az * D) * Math.cos(el * D) * dist, y + Math.sin(el * D) * dist, Math.cos(az * D) * Math.cos(el * D) * dist)

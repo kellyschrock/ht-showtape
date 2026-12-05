@@ -107,7 +107,7 @@ export function ProductionPanel() {
         </Field>
         <Field
           label="Home speed"
-          hint="The fastest the figure moves between shows, and to and from rest. Unticked, each show's own go-live speed."
+          hint="The fastest the figure moves between shows, and to and from rest. Unchecked, each show's own go-live speed."
         >
           <span className="ht-row">
             <input

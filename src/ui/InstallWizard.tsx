@@ -200,7 +200,7 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
                   onChange={(e) => set({ port: e.target.value.trim() || null })}
                 />
               </Field>
-              <Field label="At boot" hint="Play whenever the machine starts. Untick to start it by hand with systemctl.">
+              <Field label="At boot" hint="Play whenever the machine starts. Clear it to start it by hand with systemctl.">
                 <span className="ht-row">
                   <input type="checkbox" checked={options.startAtBoot} onChange={(e) => set({ startAtBoot: e.target.checked })} />
                   <span>Play at every boot</span>
@@ -209,7 +209,7 @@ export function InstallWizard({ onClose }: { onClose(): void }) {
               {canOffline ? (
                 <Field
                   label="Internet"
-                  hint={`Carries Node.js ${NODE_VERSION} and the serial port libraries built for the machine, about 60 MB, so it needs nothing installed. Untick for a smaller bundle: the machine then needs Node.js 20 or later, and internet while installing.`}
+                  hint={`Carries Node.js ${NODE_VERSION} and the serial port libraries built for the machine, about 60 MB, so it needs nothing installed. Clear it for a smaller bundle: the machine then needs Node.js 20 or later, and internet while installing.`}
                 >
                   <span className="ht-row">
                     <input type="checkbox" checked={options.offline} onChange={(e) => set({ offline: e.target.checked })} />

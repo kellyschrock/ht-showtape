@@ -81,7 +81,7 @@ function createWindow(): void {
       sandbox: true,
       // Playback and servo output run on this page's timers. Chromium slows
       // a hidden page's timers to once a second, which would stall the show
-      // whenever the editor is minimised behind the monitor window.
+      // whenever the editor is minimized behind the monitor window.
       backgroundThrottling: false,
     },
   })
@@ -257,10 +257,10 @@ function rememberShowDir(file: string): void {
 /**
  * A file chosen through zenity, Linux's stock GTK chooser tool. Electron's
  * own GTK dialog (42 to 45 at least) mishandles keyboard use: Enter or a
- * double-click on a file comes back as cancelled, so the open or save
+ * double-click on a file comes back as canceled, so the open or save
  * silently does nothing. zenity's chooser behaves.
  *
- * Resolves to the path, null when cancelled, or undefined when zenity is
+ * Resolves to the path, null when canceled, or undefined when zenity is
  * not there to ask, so the caller can fall back to Electron's dialog.
  */
 function zenityFile(args: string[]): Promise<string | null | undefined> {
@@ -314,7 +314,7 @@ async function chooseFile(kind: 'open' | 'save', defaultPath: string, what: File
   }
 }
 
-/** A folder to write into. Null when cancelled. */
+/** A folder to write into. Null when canceled. */
 async function chooseFolder(title: string, dir: string): Promise<string | null> {
   if (!mainWindow || choosing) return null
   choosing = true
@@ -328,7 +328,7 @@ async function chooseFolder(title: string, dir: string): Promise<string | null> 
   }
 }
 
-/** Files to open, one or, with `multiple`, several. Null when cancelled. */
+/** Files to open, one or, with `multiple`, several. Null when canceled. */
 async function chooseFiles(dir: string, what: FileKind, multiple: boolean): Promise<string[] | null> {
   if (!mainWindow || choosing) return null
   choosing = true
@@ -491,7 +491,7 @@ const MODULES = path.join(dirname, '..', 'dist-player', 'modules')
 const RUNTIMES = path.join(app.getPath('userData'), 'runtimes')
 
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex')
-const OFFLINE_HINT = 'Or untick "Needs no internet" in Setup, so the machine fetches it while installing.'
+const OFFLINE_HINT = 'Or clear "Needs no internet" in Setup, so the machine fetches it while installing.'
 
 /**
  * Node.js's own archive for an offline bundle: downloaded from nodejs.org

@@ -1,5 +1,5 @@
 /**
- * What the timeline is synchronised to.
+ * What the timeline is synchronized to.
  *
  * Every source is a clock: something that can say where in the show we are
  * now. Plain time is the first. An audio file's playhead, MIDI timecode and

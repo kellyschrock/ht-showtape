@@ -97,9 +97,9 @@ describe('cues in a show file', () => {
     const raw = JSON.parse(serializeShow(show))
     raw.cues.push({ t: 'soon' }, { poseId: 'p1' })
     raw.poses.push({ name: 'no id' }, { id: 'p3', values: { A: 'x', B: 2 } })
-    const tidy = parseShow(raw)
-    expect(tidy.cues).toHaveLength(1)
-    expect(tidy.poses[1]).toEqual({ id: 'p3', name: 'Pose', values: { B: 2 } })
+    const cleaned = parseShow(raw)
+    expect(cleaned.cues).toHaveLength(1)
+    expect(cleaned.poses[1]).toEqual({ id: 'p3', name: 'Pose', values: { B: 2 } })
   })
 
   it('an older show has none', () => {

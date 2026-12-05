@@ -27,7 +27,7 @@ function same(a: readonly SimServo[], b: readonly SimServo[]): boolean {
 /**
  * Steps the simulation once a frame of `view`, the window it is drawn in.
  * A window's frames and its clock go together, and the editor's own frames
- * stop while it is minimised behind a popped-out monitor.
+ * stop while it is minimized behind a popped-out monitor.
  */
 function useSimServos(view: Window): SimServo[] {
   const [servos, setServos] = useState<SimServo[]>([])

@@ -48,7 +48,7 @@ npm run dev                           # browser only, at the printed URL
 
 ## Using it
 
-- **Source** in the app bar picks what the timeline is synchronised to.
+- **Source** in the app bar picks what the timeline is synchronized to.
 - **Servos** tab: connect the adapter, scan, then **Add channel** for each
   servo you want in the show.
 - Double-click a lane to add a key, or press **K** to add one at the
@@ -97,7 +97,7 @@ out". Poses live in a library outside any show, so every show for the
 figure can use them.
 
 - **Poses** tab, **New pose**: starts from every channel at the playhead.
-  Untick the servos the pose should leave alone.
+  Clear the servos the pose should leave alone.
 - **Hold this pose** sends the pose to the figure instead of the timeline,
   so each slider moves its servo, within its limits and max speed. Leaving
   the tab, or pressing play, hands the figure back to the timeline.
@@ -154,7 +154,7 @@ and while playing the timeline is followed as drawn. Between loops the
 player eases back to the first pose the same way. A show file with a missing or malformed limit loads with the safe default
 rather than none.
 
-While live, the output reads one servo's actual position each tick, in
+While live, the output reads one servo's actual position each update, in
 turn. A servo that stays more than 3° short of where it was sent, beyond
 what its speed explains, for 0.4 s, is blocked: by the desk, a hand, or
 its own stored limit. It is **stalled**: held where it stopped and sent

@@ -131,7 +131,7 @@ export const useShow = create<ShowState>((set, get) => {
   }
 
   /** Drops a selection that points at channels, keys or cues that no longer exist. */
-  function tidy(show: Show, selection: Selection): Selection {
+  function pruneSelection(show: Show, selection: Selection): Selection {
     const cueId = show.cues.some((c) => c.id === selection.cueId) ? selection.cueId : null
     const channel = show.channels.find((c) => c.id === selection.channelId)
     if (!channel) return { channelId: show.channels[0]?.id ?? null, keyIds: [], cueId }
@@ -146,7 +146,7 @@ export const useShow = create<ShowState>((set, get) => {
 
   function replace(show: Show): void {
     const next = synced(show)
-    set({ show: next, dirty: true, selection: tidy(next, get().selection) })
+    set({ show: next, dirty: true, selection: pruneSelection(next, get().selection) })
   }
 
   // A pose changed in the library changes every cue that uses it, and the
@@ -193,7 +193,7 @@ export const useShow = create<ShowState>((set, get) => {
       lastCoalesce = null
       const back = synced(prev)
       set({ past: past.slice(0, -1), future: [show, ...future], show: back, dirty: true })
-      set({ selection: tidy(back, get().selection) })
+      set({ selection: pruneSelection(back, get().selection) })
     },
 
     redo() {
@@ -203,7 +203,7 @@ export const useShow = create<ShowState>((set, get) => {
       lastCoalesce = null
       const forward = synced(next)
       set({ past: [...past, show], future: future.slice(1), show: forward, dirty: true })
-      set({ selection: tidy(forward, get().selection) })
+      set({ selection: pruneSelection(forward, get().selection) })
     },
 
     select(selection) {
@@ -397,7 +397,7 @@ export const useShow = create<ShowState>((set, get) => {
       if (choice === 'cancel') return false
       if (choice === 'discard') return true
       await get().save()
-      // Cancelling the save dialog, or a failed write, leaves the show dirty.
+      // Canceling the save dialog, or a failed write, leaves the show dirty.
       return !get().dirty
     },
 

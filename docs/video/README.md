@@ -2,7 +2,7 @@
 
 A 90-second, customer-facing video of Motion Studio: the real app, recorded
 from the browser build, playing a show for **Orrery**, a made-up kinetic
-sculpture of six gimballed rings with one servo each. The narration is
+sculpture of six gimbaled rings with one servo each. The narration is
 Kokoro TTS, voice Heart (Apache 2.0, runs locally); Piper voices work too.
 The music is generated from sine waves by `make-music.py`.
 

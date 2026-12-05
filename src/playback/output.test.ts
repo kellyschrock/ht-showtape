@@ -10,7 +10,7 @@ function showWith(...keys: Array<[number, number]>) {
 }
 
 describe('plan', () => {
-  it('sends the curve as is on the first tick, then limits the speed', () => {
+  it('sends the curve as is on the first update, then limits the speed', () => {
     const show = showWith([0, 0], [100, 50])
     const first = plan(show, 100, new Map(), 20)
     expect(first[0]!.degrees).toBe(50)
@@ -38,7 +38,7 @@ function fakeBus(position: number | null) {
     write: vi.fn(async (to, addr, value) => {
       writes.push({ servoId: to.servoId, addr, value })
     }),
-    // A tick's positions go out as raw frames: 96 id addr 02 lo hi chk on
+    // An update's positions go out as raw frames: 96 id addr 02 lo hi chk on
     // CAN 2.0A/B, or id addr lo hi C0 on DroneCAN.
     send: vi.fn(async ({ data: d }) => {
       if (d[0] === 0x96) writes.push({ servoId: d[1]!, addr: d[2]!, value: d[4]! | (d[5]! << 8) })
@@ -50,7 +50,7 @@ function fakeBus(position: number | null) {
   return { bus, writes }
 }
 
-/** Lets a tick's bus transaction and its bookkeeping finish. */
+/** Lets an update's bus transaction and its bookkeeping finish. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('ServoOutput', () => {
@@ -75,7 +75,7 @@ describe('ServoOutput', () => {
     expect(positionDegrees(writes.at(-1)!.value)).toBeCloseTo(10, 0)
   })
 
-  it("sends a tick's positions back to back, without the bus's pause after each write", async () => {
+  it("sends an update's positions back to back, without the bus's pause after each write", async () => {
     const show = showWith([0, 20])
     show.channels.push({ ...show.channels[0]!, id: 'b', servo: { ...show.channels[0]!.servo, servoId: 2, nodeId: 2 } })
     show.channels.push({ ...show.channels[0]!, id: 'c', servo: { ...show.channels[0]!.servo, servoId: 3, nodeId: 3 } })
@@ -120,7 +120,7 @@ describe('ServoOutput', () => {
   })
 
   describe('going live', () => {
-    /** Ticks every 20 ms until `ms`, returning each tick's position per servo ID, in degrees. */
+    /** Runs an update every 20 ms until `ms`, returning each update's position per servo ID, in degrees. */
     async function run(out: ServoOutput, writes: Array<{ servoId: number; value: number }>, setWall: (ms: number) => void, ms: number) {
       for (let at = 20; at <= ms; at += 20) {
         setWall(at)
@@ -146,7 +146,7 @@ describe('ServoOutput', () => {
       const by = await run(out, writes, (ms) => (wall = ms), 3200)
       const a = by.get(1)!
       const b = by.get(2)!
-      // Eased in: the first step is far below the top speed's 0.3 degrees per tick.
+      // Eased in: the first step is far below the top speed's 0.3 degrees per update.
       expect(a[0]!).toBeLessThan(0.05)
       // Never faster than the approach speed.
       for (let i = 1; i < a.length; i++) expect(Math.abs(a[i]! - a[i - 1]!)).toBeLessThanOrEqual(15 / 50 + 0.03)

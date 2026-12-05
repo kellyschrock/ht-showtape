@@ -289,7 +289,7 @@ function ChannelSection({ channel }: { channel: Channel }) {
         <Field label="Name" hint="Poses find this servo by name, so keep a joint's name the same in every show. Renaming it here carries its positions in every pose to the new name.">
           <ChannelName channel={channel} className="ht-input st-wide" />
         </Field>
-        <Field label="Colour" hint="The colour of this channel's lane and curve">
+        <Field label="Color" hint="The color of this channel's lane and curve">
           <input type="color" className="st-color" value={channel.color} onChange={(e) => set({ color: e.target.value }, 'color')} />
         </Field>
       </Section>
@@ -342,7 +342,7 @@ function ChannelSection({ channel }: { channel: Channel }) {
           <NumberField value={channel.maxSpeed} min={0} max={2000} step={10} suffix="°/s" onChange={(v) => set({ maxSpeed: v }, 'maxSpeed')} />
         </Field>
         <SpeedSummary channel={channel} />
-        <Field label="Trim" hint="Added at the servo, after the limits, to centre a mechanism without moving every key">
+        <Field label="Trim" hint="Added at the servo, after the limits, to center a mechanism without moving every key">
           <NumberField value={channel.trim} min={-90} max={90} step={0.5} suffix="°" onChange={(v) => set({ trim: v }, 'trim')} />
         </Field>
         <Field label="Invert" hint="Reverse the direction, for a servo mounted the other way round">

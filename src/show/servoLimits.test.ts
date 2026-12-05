@@ -35,7 +35,7 @@ describe('channelRangeFrom', () => {
   })
 
   it('rounds to a tenth', () => {
-    // 1000 counts either side of centre is ±21.97°.
+    // 1000 counts either side of center is ±21.97°.
     expect(channelRangeFrom(channel(), { min: 8192 - 1000, max: 8192 + 1000 })).toEqual({ min: -22, max: 22 })
   })
 })

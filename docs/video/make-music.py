@@ -133,7 +133,7 @@ wet_gain = 0.35 * np.max(np.abs(L)) / max(np.max(np.abs(wetL)), 1e-9)
 L = L + wetL * wet_gain
 R = R + wetR * wet_gain
 
-# Fade in and out, then normalise to -1 dBFS.
+# Fade in and out, then normalize to -1 dBFS.
 fade = np.ones(N)
 fade[: int(1.5 * SR)] = np.linspace(0, 1, int(1.5 * SR))
 fade[N - int(4 * SR) :] *= np.linspace(1, 0, int(4 * SR)) ** 1.5
