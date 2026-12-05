@@ -23,6 +23,16 @@ const version = (name) => JSON.parse(readFileSync(`node_modules/${name}/package.
 const dependencies = { serialport: version('serialport'), koffi: version('koffi') }
 const stamp = JSON.stringify({ dependencies, targets: runtime.targets })
 
+/**
+ * Runs npm. Under npm run, npm_execpath is npm's own script, run here with
+ * this Node; Windows will not start npm.cmd without a shell.
+ */
+function npm(args, options) {
+  const cli = process.env.npm_execpath
+  if (cli) execFileSync(process.execPath, [cli, ...args], options)
+  else execFileSync('npm', args, { ...options, shell: process.platform === 'win32' })
+}
+
 const stampFile = join(OUT, 'stamp.json')
 const ids = Object.keys(runtime.targets)
 const current =
@@ -38,8 +48,7 @@ if (current) {
       const work = mkdtempSync(join(tmpdir(), `player-modules-${id}-`))
       try {
         writeFileSync(join(work, 'package.json'), JSON.stringify({ private: true, dependencies }))
-        execFileSync(
-          'npm',
+        npm(
           ['install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', '--loglevel=error', '--os=linux', `--cpu=${npmCpu}`, '--libc=glibc'],
           { cwd: work, stdio: ['ignore', 'ignore', 'inherit'] }
         )
@@ -50,7 +59,8 @@ if (current) {
         for (const dir of readdirSync(prebuilds)) {
           if (dir !== `linux-${npmCpu}`) rmSync(join(prebuilds, dir), { recursive: true, force: true })
         }
-        execFileSync('tar', ['-czf', join(OUT, `${id}.tar.gz`), 'node_modules'], { cwd: work })
+        // A relative archive name: GNU tar, as Git for Windows has, reads C:\ as a remote host.
+        execFileSync('tar', ['-czf', `${id}.tar.gz`, '-C', work, 'node_modules'], { cwd: OUT })
         console.log(`Player libraries for ${id} packed.`)
       } finally {
         rmSync(work, { recursive: true, force: true })
