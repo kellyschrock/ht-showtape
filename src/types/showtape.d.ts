@@ -36,7 +36,7 @@ export interface ShowtapeBridge {
     prepare(platform: import('../install/bundle').PlatformId): Promise<void>
     /**
      * Asks for a folder and writes the installation bundle into it, as a
-     * folder and a .tar.gz beside it. Null when cancelled. The archive is
+     * folder and a .tar.gz beside it. Null when canceled. The archive is
      * null if tar could not make it.
      */
     generate(request: {

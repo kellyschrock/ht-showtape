@@ -5,7 +5,7 @@ import type { Protocol } from '@ht/protocol'
  *
  * A show is a timeline. Each channel is one servo, with the limits that
  * keep it safe, and a track of keyframes in degrees. The source says what
- * the timeline is synchronised to; for now only plain time exists, and the
+ * the timeline is synchronized to; for now only plain time exists, and the
  * others are reserved so a saved show already says what it will need.
  *
  * Plain data only, so a show is its own JSON and undo is a list of
@@ -43,7 +43,7 @@ export interface Keyframe {
   id: string
   /** Milliseconds from the start of the show. */
   t: number
-  /** Degrees from centre, before the channel's invert and trim. */
+  /** Degrees from center, before the channel's invert and trim. */
   v: number
   ease: Ease
 }
@@ -68,7 +68,7 @@ export interface Channel {
   /** Fastest the output may move, in degrees per second. 0 means no limit. */
   maxSpeed: number
   invert: boolean
-  /** Degrees added at the servo, to centre a mechanism without editing keys. */
+  /** Degrees added at the servo, to center a mechanism without editing keys. */
   trim: number
   mute: boolean
   solo: boolean

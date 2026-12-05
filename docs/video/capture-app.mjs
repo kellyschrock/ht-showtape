@@ -54,7 +54,7 @@ class Director {
     await this.frame(); await this.frame()
   }
   async drag(x, y, s = 1) { await this.page.mouse.down(); await this.frame(); await this.move(x, y, s); await this.page.mouse.up(); await this.frame() }
-  /** Centre of the first element matching selector, optionally with the given text. */
+  /** Center of the first element matching selector, optionally with the given text. */
   async at(selector, text) {
     const r = await this.page.evaluate((sel, text) => {
       const el = [...document.querySelectorAll(sel)].find((e) => !text || e.textContent.trim() === text)

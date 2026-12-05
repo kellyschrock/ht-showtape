@@ -6,19 +6,19 @@ import { clamp, sampleChannel, servoDegrees, slew } from '../show/sample'
 /**
  * Sends the show to the servos.
  *
- * Each tick samples every channel that should move, limits how far it may
- * travel since the last tick, and writes the target position. All of a
- * tick's writes go in one bus transaction. If the bus has not finished the
- * previous tick when the next is due, the new one is dropped rather than
+ * Each update samples every channel that should move, limits how far it may
+ * travel since the last update, and writes the target position. All of a
+ * update's writes go in one bus transaction. If the bus has not finished the
+ * previous update when the next is due, the new one is dropped rather than
  * queued: a late position is worse than a skipped one, and a queue would
- * fall further behind the music with every tick.
+ * fall further behind the music with every update.
  *
  * Nothing on the bus acknowledges a write, so an unchanged position is
  * still resent now and then, in case a frame was lost.
  *
- * A tick's positions go out back to back, without the pause ht-servo's
+ * An update's positions go out back to back, without the pause ht-servo's
  * Bus.write leaves after each write. That pause is 10 ms, so three servos
- * took longer than a 50 Hz tick, every other tick was dropped, and each
+ * took longer than a 50 Hz update, every other update was dropped, and each
  * servo moved in uneven steps. The scan sends frames back to back too.
  *
  * A limp channel has its motor released so it can be moved by hand. It is
@@ -39,7 +39,7 @@ import { clamp, sampleChannel, servoDegrees, slew } from '../show/sample'
  * ramped there the same way rather than sent at the channel's max speed.
  * Playing, the curve is followed as drawn; its moves were chosen.
  *
- * Each tick also reads one servo's actual position, in turn. A servo that
+ * Each update also reads one servo's actual position, in turn. A servo that
  * stays well short of where it was sent, by more than its speed explains,
  * is blocked: against a table, a person, or a stop. It is stalled: held
  * where it actually is, and sent nothing else until it is released, rather
@@ -72,9 +72,9 @@ export const STALL_MS = 400
 const fixed = (degrees: number) => degrees.toFixed(2)
 
 export interface OutputStats {
-  /** Ticks whose writes reached the bus in the last second. */
+  /** Updates whose writes reached the bus in the last second. */
   achievedHz: number
-  /** Ticks dropped because the bus was still busy, since arming. */
+  /** Updates dropped because the bus was still busy, since arming. */
   dropped: number
   /** Writes sent since arming. */
   writes: number
@@ -175,7 +175,7 @@ export class ServoOutput {
   private lastLimpRead = 0
   private ramps = new Map<string, Ramp>()
   private lastUnreadTry = 0
-  /** Where the show had each servo on the last tick, to tell a jump from a move. */
+  /** Where the show had each servo on the last update, to tell a jump from a move. */
   private lastWant = new Map<string, number>()
   /** Stalled channels, and where each is held. */
   private stalled = new Map<string, number>()
@@ -248,7 +248,7 @@ export class ServoOutput {
   /**
    * Starts sending. Each servo's present position is read first, so the
    * speed limit eases it from where it actually is rather than snapping it
-   * to the show on the first tick.
+   * to the show on the first update.
    */
   async arm(): Promise<void> {
     if (this.timer) return
@@ -286,7 +286,7 @@ export class ServoOutput {
 
   /**
    * Drops every ramp, leaving each servo to the channel's max speed from
-   * wherever it has got to. For when where the show wants the figure has
+   * wherever it has gotten to. For when where the show wants the figure has
    * changed completely, as when the player is stopped while homing.
    */
   cancelRamps(): void {
@@ -348,7 +348,7 @@ export class ServoOutput {
     const channel = show.channels.find((c) => c.id === channelId)
     if (!channel || this.limp.has(channelId)) return
     const target = channelTarget(show, channel)
-    // Marked first, so no tick sends it a position after the release.
+    // Marked first, so no update sends it a position after the release.
     this.limp.add(channelId)
     this.ramps.delete(channelId)
     this.stalled.delete(channelId)
@@ -426,7 +426,7 @@ export class ServoOutput {
       }
       this.lastDegrees.set(w.channelId, w.degrees)
     }
-    // One servo's actual position a tick, in turn, to catch one that is blocked.
+    // One servo's actual position an update, in turn, to catch one that is blocked.
     const checkable = writes.filter((w) => !this.stalled.has(w.channelId))
     const check = checkable.length ? checkable[this.checkNext++ % checkable.length]! : null
 

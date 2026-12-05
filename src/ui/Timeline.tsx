@@ -41,7 +41,7 @@ function msOf(x: number, zoom: number): number {
   return (x * 1000) / zoom
 }
 
-/** Ruler spacing: a tidy step that lands major marks roughly `target` px apart. */
+/** Ruler spacing: a round step that lands major marks roughly `target` px apart. */
 function gridFor(show: Show, zoom: number, target = 90): { major: number; minor: number; label(ms: number): string } {
   const bpm = show.source.bpm
   if (bpm) {

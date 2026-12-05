@@ -37,7 +37,7 @@ function OutputControl() {
       ) : armed && stats ? (
         <span
           className={`ht-tag ${stats.achievedHz < outputHz * 0.8 ? 'ht-tag--warn' : 'ht-tag--ok'}`}
-          title="Updates that reached the bus in the last second, against the show's output rate. Dropped: ticks skipped because the bus was still busy."
+          title="Updates that reached the bus in the last second, against the show's output rate. Dropped: updates skipped because the bus was still busy."
         >
           {stats.achievedHz} / {outputHz} Hz · {stats.dropped} dropped
         </span>
